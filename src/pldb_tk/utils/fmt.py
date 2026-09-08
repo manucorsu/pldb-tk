@@ -1,0 +1,22 @@
+"""
+Functions that format data for display.
+"""
+
+def percentage_formatter(x: float, round_to: int = 2) -> str:
+    """
+    Formats a float as a percentage.
+
+    Args:
+        x (float): Float to format
+        round_to (int): Number of decimal places to round to. Cannot be negative. (default: 2)
+
+    Returns:
+        str: Formatted percentage
+
+    Raises:
+        ValueError: If round_to is negative
+    """
+    if round_to < 0:
+        raise ValueError("round_to must be a non-negative integer")
+    return f"{x:.{round_to}f}%"
+        

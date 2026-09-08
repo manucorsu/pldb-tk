@@ -1,3 +1,7 @@
+"""
+General-purpose math functions.
+"""
+
 def to_percentage_dict(data: dict[str, float]) -> dict[str, float]:
     """
     Converts the values of a dictionary to percentages.
