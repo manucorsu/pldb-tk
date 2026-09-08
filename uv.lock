@@ -189,7 +189,7 @@ requires-dist = [
     { name = "lxml", specifier = ">=6.1.3" },
     { name = "pillow", specifier = ">=12.3.0,<13" },
     { name = "pygal", specifier = ">=3.1.3,<4" },
-    { name = "pygal-stubs", specifier = ">=3.1.3.2,<4" },
+    { name = "pygal-stubs", specifier = ">=3.1.3.3,<4" },
     { name = "resvg-py", specifier = ">=0.5.0,<1" },
 ]
 
@@ -207,16 +207,16 @@ wheels = [
 
 [[package]]
 name = "pygal-stubs"
-version = "3.1.3.2"
+version = "3.1.3.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django-types" },
     { name = "types-lxml" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7a/7a/04100eb376667a31cd621cb78fd90d478a4b5050d2c11f8c8dd9fe417ddb/pygal_stubs-3.1.3.2.tar.gz", hash = "sha256:d8f9202f29df3719d8e5874f73b5a24653b8d806609d99818de51a67bcf343e2", size = 22497, upload-time = "2026-09-07T23:41:24.842Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/81/0af0b69bc6248d9c73a45d53201d2704a480ba55daeee2de1ec74dba3f67/pygal_stubs-3.1.3.3.tar.gz", hash = "sha256:9652d7c7001a154d7dc6b6eee8709338cf1cb388622ab915bde3f84cec4ab080", size = 22590, upload-time = "2026-09-08T23:25:35.057Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/43/a814637099e876d5700d52cb760c7037f8f20970cbf70ffc0ef036ae4314/pygal_stubs-3.1.3.2-py3-none-any.whl", hash = "sha256:5d9db38496929180218b030db1130b6f60ccdd73e1f322b837e05513ec3f78c0", size = 34946, upload-time = "2026-09-07T23:41:25.905Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/ce/f26cef97c1b212dc042f3f5316dbd13d3b281b5928f6cdd275c823d7923b/pygal_stubs-3.1.3.3-py3-none-any.whl", hash = "sha256:ad28045e7609da15391ee432d663ce789ec48e7a06186a8448de1769e0ec91ed", size = 34983, upload-time = "2026-09-08T23:25:36.623Z" },
 ]
 
 [[package]]
