@@ -1,0 +1,55 @@
+import tkinter as tk
+from tkinter import ttk
+
+from ...lang import AVAILABLE_LANGUAGES, Language
+
+
+class LanguageSelectDialog(tk.Toplevel):
+    def __init__(self, parent: tk.Toplevel | tk.Tk, current_language: Language):
+        super().__init__(parent)
+
+        self.result: str
+        self.title(current_language.get_phrase("language").capitalize())
+        self.resizable(False, False)
+        self._available_languages: dict[str, str] = {}
+        for k, v in AVAILABLE_LANGUAGES.items():
+            self._available_languages[v] = k
+
+        self._new_lang_code: tk.StringVar = tk.StringVar(value=current_language.code)
+
+        ttk.Label(self, text="Select your language / seleccione su idioma").pack(
+            padx=10,
+            pady=(10, 5),
+        )
+
+        self._combo: ttk.Combobox = ttk.Combobox(
+            self,
+            textvariable=self._new_lang_code,
+            values=tuple(self._available_languages.keys()),
+            state="readonly",
+        )
+        self._combo.bind("<<ComboboxSelected>>", self._on_select_language)
+        self._combo.pack(
+            padx=10,
+            pady=5,
+        )
+
+        ttk.Button(
+            self,
+            text="OK",
+            command=self._accept,
+        ).pack(
+            padx=10,
+            pady=(5, 10),
+        )
+
+        self.transient(parent)
+        self.grab_set()
+
+    def _on_select_language(self, event: tk.Event) -> None:  # pyright: ignore[reportUnusedParameter]
+        shown = self._combo.get()
+        self._new_lang_code.set(self._available_languages[shown])
+
+    def _accept(self) -> None:
+        self.result = self._new_lang_code.get()
+        self.destroy()

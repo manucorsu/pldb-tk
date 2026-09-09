@@ -1,4 +1,5 @@
 {
-    "language_name": "English",
-    "playlist": "playlist"
+    "artist": "artist",
+    "language": "language",
+    "language_name": "English"
 }
