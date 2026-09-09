@@ -5,6 +5,8 @@ Functions that make pygal graphs.
 import pygal
 from .maths import to_percentage_dict
 from .fmt import percentage_formatter
+
+
 def make_pie(
     title: str,
     data: dict[str, float],
