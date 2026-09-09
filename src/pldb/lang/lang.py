@@ -1,0 +1,120 @@
+import json
+import warnings
+from pathlib import Path
+from typing import final, override
+
+
+def get_path(lang_code: str) -> Path:
+    return Path(f"./languages/{lang_code}.json")
+
+
+def _load_language_dict(
+    lang_code: str, mandatory_keys: set[str] | None = None
+) -> tuple[dict[str, str], str]:
+    if mandatory_keys is None:
+        mandatory_keys = {"language_name"}
+    else:
+        if "language_name" not in mandatory_keys:
+            mandatory_keys.add("language_name")
+
+    lang_path = get_path(lang_code)
+    with open(lang_path, "r") as f:
+        raw: dict[object, object] = dict(json.load(f))  # pyright: ignore[reportAny]
+
+    returned_dict: dict[str, str] = {}
+    found_keys: set[str] = set()
+    for k, v in raw.items():
+        if not (isinstance(k, str)):
+            raise TypeError(
+                f"Invalid language file @ {lang_path}: key {k} is not a string"
+            )
+        if not (isinstance(v, str)):
+            raise TypeError(
+                f"Invalid language file @ {lang_path}: value {v} is not a string"
+            )
+        found_keys.add(k)
+        returned_dict[k] = v
+
+    missing_keys: set[str] = mandatory_keys - found_keys
+    if missing_keys:
+        raise ValueError(
+            f"Invalid language file @ {lang_path}: missing keys {missing_keys}"
+        )
+
+    returned_dict = dict(sorted(returned_dict.items()))
+
+    with open(lang_path, "w", encoding="utf-8") as f:
+        json.dump(returned_dict, f, indent=4, ensure_ascii=False)
+        f.write("\n")
+
+    return returned_dict, returned_dict["language_name"]
+
+
+DEFAULT_LANGUAGE_CODE = "en"
+# Source of truth for which lkeys should exist.
+
+AVAILABLE_LANGUAGES = {"en": "English", "es": "Español"}
+
+
+@final
+class Language:
+    """
+    Represents a language.
+
+    All attributes are meant to be read-only.
+
+    Attributes:
+        code (str): The language code.
+        name (str): The language name.
+        ldict (dict[str, str]): The language dictionary.
+    """
+
+    def __init__(self, code: str = DEFAULT_LANGUAGE_CODE) -> None:
+        self._code = code
+        self._ldict, self._name = _load_language_dict(
+            self._code,
+            None
+            if self._code == DEFAULT_LANGUAGE_CODE
+            else Language.default().get_keys_set(),
+        )
+
+    @classmethod
+    def default(cls) -> Language:
+        return cls(DEFAULT_LANGUAGE_CODE)
+
+    @property
+    def code(self) -> str:
+        return self._code
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    def get_ldict_copy(self) -> dict[str, str]:
+        return self._ldict.copy()
+
+    @override
+    def __str__(self) -> str:
+        return self.name
+
+    def get_keys_set(self) -> set[str]:
+        return set(self._ldict.keys())
+
+    def get_phrase(self, key: str) -> str:
+        """
+        Returns the phrase for the given key.
+        If the key is not found, it will be returned as a placeholder.
+
+        Args:
+            key (str): The key to look up.
+
+        Returns:
+            str: The phrase for the given key.
+        """
+        value = self._ldict.get(key)
+        if value is None:
+            warnings.warn(
+                f"Missing key '{key}' in language '{self._code}'. The key will be returned instead as a placeholder."
+            )
+            return key
+        return value

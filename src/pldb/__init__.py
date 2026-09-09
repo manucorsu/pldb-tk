@@ -1,10 +1,11 @@
-import tkinter as tk
-
-VERSION = "0.1.0"
+from .database.migrations import migrate_database
+from .gui.views import MainWindow
 
 
 def main() -> None:
-    root = tk.Tk()
-    root.title(f"pldb {VERSION}")
-
+    """
+    App entrypoint.
+    """
+    migrate_database()
+    root = MainWindow()
     root.mainloop()

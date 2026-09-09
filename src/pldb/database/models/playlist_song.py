@@ -1,10 +1,14 @@
 # pyright: reportImportCycles=false
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..base import Base
+
+if TYPE_CHECKING:
+    from .playlists import Playlist
+    from .songs import Song
 
 
 class PlaylistSong(Base):
@@ -15,6 +19,12 @@ class PlaylistSong(Base):
     playlist_id: Mapped[int] = mapped_column(
         ForeignKey("playlists.id"),
         nullable=False,
+    )
+    playlist: Mapped[Playlist] = relationship(
+        back_populates="song_links",
+    )
+    song: Mapped[Song] = relationship(
+        back_populates="playlist_links",
     )
     song_id: Mapped[int] = mapped_column(
         ForeignKey("songs.id"),

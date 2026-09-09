@@ -4,7 +4,11 @@ import sys
 
 def check():
     """Runs basedpyright, ruff check, and ruff format sequence."""
-    commands = [["basedpyright"], ["ruff", "check", "--fix"], ["ruff", "format"]]
+    commands = [
+        ["basedpyright"],
+        ["ruff", "check", "--fix", "--show-fixes"],
+        ["ruff", "format"],
+    ]
 
     for cmd in commands:
         print(f"Running {' '.join(cmd)}...")
