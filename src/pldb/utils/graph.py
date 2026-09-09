@@ -3,8 +3,9 @@ Functions that make pygal graphs.
 """
 
 import pygal
-from .maths import to_percentage_dict
+
 from .fmt import percentage_formatter
+from .maths import to_percentage_dict
 
 
 def make_pie(

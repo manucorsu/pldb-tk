@@ -15,5 +15,5 @@ def to_percentage_dict(data: dict[str, float]) -> dict[str, float]:
     """
     total = sum(data.values())
     if total == 0:
-        return {key: 0 for key in data.keys()}
+        return {key: 0 for key in data}
     return {key: value / total * 100 for key, value in data.items()}
