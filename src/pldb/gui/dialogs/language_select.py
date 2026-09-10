@@ -13,6 +13,8 @@ class LanguageSelectDialog(tk.Toplevel):
         self.resizable(False, False)
         self._available_languages: dict[str, str] = {}
         for k, v in AVAILABLE_LANGUAGES.items():
+            if k == current_language.code:
+                v += f" ({current_language.get_phrase('current')})"
             self._available_languages[v] = k
 
         self._new_lang_code: tk.StringVar = tk.StringVar(value=current_language.code)

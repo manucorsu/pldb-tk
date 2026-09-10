@@ -11,6 +11,19 @@ def get_path(lang_code: str) -> Path:
 def _load_language_dict(
     lang_code: str, mandatory_keys: set[str] | None = None
 ) -> tuple[dict[str, str], str]:
+    """
+    Loads the language dictionary from the given language code.
+
+    Args:
+        lang_code (str): The code of the language to load.
+        mandatory_keys (set[str] | None): The set of mandatory keys.
+
+    Returns:
+        tuple[dict[str, str], str]: The language dictionary and the language name.
+    """
+    if lang_code not in AVAILABLE_LANGUAGES:
+        raise ValueError(f"Language code '{lang_code}' is not supported.")
+
     if mandatory_keys is None:
         mandatory_keys = {"language_name"}
     else:

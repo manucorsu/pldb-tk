@@ -6,6 +6,8 @@ import pygal
 import resvg_py
 from PIL import Image, ImageTk
 
+from ...lang import Language
+
 
 class GraphWidget(ttk.Frame):
     """
@@ -15,7 +17,9 @@ class GraphWidget(ttk.Frame):
     default web browser.
     """
 
-    def __init__(self, parent: tk.Misc, graph: pygal.AnyGraph) -> None:
+    def __init__(
+        self, parent: tk.Misc, graph: pygal.AnyGraph, language: Language
+    ) -> None:
         super().__init__(parent)
 
         self.graph: pygal.AnyGraph = graph
@@ -28,7 +32,7 @@ class GraphWidget(ttk.Frame):
 
         self.browser_button: ttk.Button = ttk.Button(
             self,
-            text="Open interactive graph",
+            text=language.get_phrase("open_interactive_graph"),
             command=self._open_in_browser,
         )
         self.browser_button.pack(pady=5)

@@ -1,5 +1,7 @@
 {
     "artist": "artist",
+    "current": "current",
     "language": "language",
-    "language_name": "English"
+    "language_name": "English",
+    "open_interactive_graph": "Open interactive graph"
 }

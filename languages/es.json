@@ -1,5 +1,7 @@
 {
     "artist": "artista",
+    "current": "actual",
     "language": "idioma",
-    "language_name": "Español"
+    "language_name": "Español",
+    "open_interactive_graph": "Abrir gráfico interactivo"
 }
