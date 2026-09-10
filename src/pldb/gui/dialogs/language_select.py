@@ -19,7 +19,9 @@ class LanguageSelectDialog(tk.Toplevel):
 
         self._new_lang_code: tk.StringVar = tk.StringVar(value=current_language.code)
 
-        ttk.Label(self, text="Select your language / seleccione su idioma").pack(
+        ttk.Label(self, text="Select your language / seleccione su idioma").grid(
+            row=0,
+            column=0,
             padx=10,
             pady=(10, 5),
         )
@@ -31,7 +33,9 @@ class LanguageSelectDialog(tk.Toplevel):
             state="readonly",
         )
         self._combo.bind("<<ComboboxSelected>>", self._on_select_language)
-        self._combo.pack(
+        self._combo.grid(
+            row=1,
+            column=0,
             padx=10,
             pady=5,
         )
@@ -40,7 +44,9 @@ class LanguageSelectDialog(tk.Toplevel):
             self,
             text="OK",
             command=self._accept,
-        ).pack(
+        ).grid(
+            row=2,
+            column=0,
             padx=10,
             pady=(5, 10),
         )
@@ -48,7 +54,7 @@ class LanguageSelectDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
 
-    def _on_select_language(self, event: tk.Event) -> None:  # pyright: ignore[reportUnusedParameter]
+    def _on_select_language(self, _: tk.Event) -> None:
         shown = self._combo.get()
         self._new_lang_code.set(self._available_languages[shown])
 

@@ -1,14 +1,9 @@
 import tkinter as tk
-from tkinter import ttk
 
-import pygal
-from sqlalchemy.orm import Session
-
-from ...database.engine import engine
+from ...database.engine import make_session
 from ...database.repositories.config import get_config_or_create
 from ...lang import Language
 from ..dialogs.language_select import LanguageSelectDialog
-from ..widgets import GraphWidget
 
 
 class MainWindow(tk.Tk):
@@ -22,7 +17,7 @@ class MainWindow(tk.Tk):
         self.title(f"{self.app_name} {self.version}")
 
         lang_code = None
-        with Session(engine) as session:
+        with make_session() as session:
             config, created_now = get_config_or_create(session)
             lang_code = config.lang_code
         self._language: Language = Language(code=lang_code)
@@ -30,34 +25,16 @@ class MainWindow(tk.Tk):
             dialog = LanguageSelectDialog(self, current_language=self._language)
             self.wait_window(dialog)
             self.set_language(dialog.result)
-        self._language_is_test_label: ttk.Label = ttk.Label(self)
-        self._language_is_test_label.pack()
-
-        self._test_graph_widget: GraphWidget
-
-        self._test_change_lang_btn: ttk.Button = ttk.Button(
-            self,
-            text=self._language.get_phrase("language"),
-            command=self._open_chlang,
-        )
-        self._test_change_lang_btn.pack()
 
         self._setup()
 
         self._finished_init = True
-        self.mainloop()
 
     def _setup(self):
-        self._language_is_test_label.config(
-            text=f"{self._language.get_phrase('language')}: {self.language}"
-        )
-        if self._finished_init:
-            self._test_graph_widget.destroy()
-        self._test_pie: pygal.Pie = pygal.Pie()
-        self._test_pie.add(self._language.get_phrase("artist"), 50)
-        self._test_pie.add(self._language.get_phrase("language"), 50)
-        self._test_graph_widget = GraphWidget(self, self._test_pie, self._language)
-        self._test_graph_widget.pack()
+        """
+        Set up the main window.
+        Should be called when the language is set.
+        """
 
     @property
     def language(self) -> Language:
@@ -74,7 +51,7 @@ class MainWindow(tk.Tk):
             lang_code (str): The code of the language to set.
         """
         self._language = Language(code=lang_code)
-        with Session(engine) as session:
+        with make_session() as session:
             config, _ = get_config_or_create(session)
             config.lang_code = lang_code
             session.commit()

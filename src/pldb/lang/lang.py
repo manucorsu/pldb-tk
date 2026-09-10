@@ -51,7 +51,7 @@ def _load_language_dict(
     missing_keys: set[str] = mandatory_keys - found_keys
     if missing_keys:
         raise ValueError(
-            f"Invalid language file @ {lang_path}: missing keys {missing_keys}"
+            f"Invalid language file @ {lang_path}: missing keys {sorted(missing_keys)}"
         )
 
     returned_dict = dict(sorted(returned_dict.items()))
@@ -94,6 +94,13 @@ class Language:
     @classmethod
     def default(cls) -> Language:
         return cls(DEFAULT_LANGUAGE_CODE)
+
+    @classmethod
+    def get_all_builtin_tags(cls) -> list[str]:
+        """
+        Returns a list of all builtin tag lkeys.
+        """
+        return [k for k, _ in cls.default()._ldict.items() if k.startswith("tag_")]
 
     @property
     def code(self) -> str:

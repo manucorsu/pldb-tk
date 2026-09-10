@@ -1,3 +1,6 @@
+# pyright: reportImportCycles=false
+
+import webbrowser
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
@@ -9,6 +12,7 @@ from .song_artists import SongArtist
 
 if TYPE_CHECKING:
     from .albums import Album
+    from .tags import Tag
 
 
 class Song(Base):
@@ -18,6 +22,7 @@ class Song(Base):
     title: Mapped[str] = mapped_column(nullable=False)
     duration: Mapped[int] = mapped_column(nullable=False)  # in seconds
     note: Mapped[str | None] = mapped_column(nullable=True)
+    url: Mapped[str | None] = mapped_column(nullable=True)
 
     album_id: Mapped[int] = mapped_column(ForeignKey("albums.id"), nullable=False)
     album: Mapped[Album] = relationship(back_populates="songs")
@@ -29,6 +34,10 @@ class Song(Base):
     )
     playlist_links: Mapped[list[PlaylistSong]] = relationship(
         back_populates="song",
+    )
+    tags: Mapped[list[Tag]] = relationship(
+        secondary="song_tags",
+        back_populates="songs",
     )
     __table_args__: Any = (  # pyright: ignore[reportExplicitAny, reportAny]
         CheckConstraint("duration >= 0", name="duration_nonnegative"),
@@ -47,3 +56,12 @@ class Song(Base):
             name="uq_songs_album_disc_track",
         ),
     )
+
+    def open_in_browser(self) -> bool:
+        """
+        Opens the song URL in the browser, returning True if successful.
+        If no URL is set or `webbrowser.open` fails, it will return False.
+        """
+        if self.url:
+            return webbrowser.open(self.url)
+        return False

@@ -1,4 +1,5 @@
 # pyright: reportImportCycles=false
+import webbrowser
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import CheckConstraint, String
@@ -20,6 +21,9 @@ class Artist(Base):
         String(2), nullable=True
     )  # ISO 3166-1 alpha-2 code
 
+    path_to_picture: Mapped[str | None] = mapped_column(nullable=True)
+    url: Mapped[str | None] = mapped_column(nullable=True)
+
     albums: Mapped[list[Album]] = relationship(
         back_populates="main_artist"
     )  # albums of which this artist is the main artist
@@ -33,3 +37,12 @@ class Artist(Base):
             name="country_code_length",
         ),
     )
+
+    def open_in_browser(self) -> bool:
+        """
+        Opens the artist URL in the browser, returning True if successful.
+        If no URL is set or `webbrowser.open` fails, it will return False.
+        """
+        if self.url:
+            return webbrowser.open(self.url)
+        return False
