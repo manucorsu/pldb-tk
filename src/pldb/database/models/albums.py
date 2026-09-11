@@ -18,7 +18,7 @@ class Album(Base):
     __tablename__: Literal["albums"] = "albums"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(nullable=False)
+    title: Mapped[str] = mapped_column(nullable=False)
     year: Mapped[int | None] = mapped_column(nullable=True)
     uploaded_manually: Mapped[bool] = mapped_column(nullable=False, default=False)
     note: Mapped[str | None] = mapped_column(nullable=True)

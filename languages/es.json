@@ -4,6 +4,7 @@
     "language": "idioma",
     "language_name": "Español",
     "open_interactive_graph": "Abrir gráfico interactivo",
+    "err_install_playerctl": "playerctl no está instalado. Por favor, instálalo en tu sistema para poder usar esta funcionalidad.",
     "tag_acid": "Acid",
     "tag_acid_jazz": "Acid jazz",
     "tag_acid_punk": "Acid punk",
