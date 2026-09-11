@@ -53,6 +53,10 @@ class LanguageSelectDialog(tk.Toplevel):
 
         self.transient(parent)
         self.grab_set()
+        self.protocol("WM_DELETE_WINDOW", self._ignore_close)
+
+    def _ignore_close(self) -> None:
+        pass
 
     def _on_select_language(self, _: tk.Event) -> None:
         shown = self._combo.get()
