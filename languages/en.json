@@ -1,10 +1,10 @@
 {
     "artist": "artist",
     "current": "current",
+    "err_install_playerctl": "playerctl is not installed. Please install it on your system in order to use this feature.",
     "language": "language",
     "language_name": "English",
     "open_interactive_graph": "Open interactive graph",
-    "err_install_playerctl": "playerctl is not installed. Please install it on your system in order to use this feature.",
     "tag_acid": "Acid",
     "tag_acid_jazz": "Acid jazz",
     "tag_acid_punk": "Acid punk",

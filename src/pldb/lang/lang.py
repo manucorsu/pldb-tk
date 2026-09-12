@@ -57,7 +57,7 @@ def _load_language_dict(
     returned_dict = dict(sorted(returned_dict.items()))
 
     with open(lang_path, "w", encoding="utf-8") as f:
-        json.dump(returned_dict, f, indent=4, ensure_ascii=False)
+        json.dump(returned_dict, f, indent=4, ensure_ascii=True)
         f.write("\n")
 
     return returned_dict, returned_dict["language_name"]

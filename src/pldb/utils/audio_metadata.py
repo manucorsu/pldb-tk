@@ -1,21 +1,27 @@
-from dataclasses import dataclass
-import platform 
-import shutil
+import asyncio
 import json
+import platform
+import shutil
 import subprocess
+from dataclasses import dataclass
 
 from ..utils.maths import microseconds_to_seconds
+
 
 @dataclass
 class CurrentlyPlayingMetadata:
     title: str
     artists: list[str]
     album: str
-    duration: int # IN SECONDS. if getting from playerctl, we need to convert from microseconds
+    duration: int | None 
+    # duration must be IN SECONDS. 
+    # if getting from playerctl, we need to convert 
+    # from microseconds. Windows support is very
+    # clunky so we just return None
 
-def _split_artists(raw: str) -> list[str]:
+def split_artists(raw: str) -> list[str]:
     """
-    Splits by `,` and `&` and returns a list of artists.
+    Splits by `,` and `&`.
     """
     artists = raw.split(",")
     final_artists: list[str] = []
@@ -32,12 +38,27 @@ def _get_currently_playing_metadata_linux() -> CurrentlyPlayingMetadata:
     raw: dict[str, str] = json.loads( # pyright: ignore[reportAny]
         subprocess.run(_PLAYERCTL_COMMAND, capture_output=True, text=True).stdout
     )
-    artists = _split_artists(raw["artist"])
+    artists = split_artists(raw["artist"])
     duration = microseconds_to_seconds(int(raw["length"]))
     return CurrentlyPlayingMetadata(title=raw["title"], artists=artists, album=raw["album"], duration=duration)
 
-def _get_currently_playing_metadata_windows() -> CurrentlyPlayingMetadata:
-    
+async def _get_currently_playing_metadata_windows() -> CurrentlyPlayingMetadata:
+    from winsdk.windows.media.control import (
+        GlobalSystemMediaTransportControlsSessionManager as MediaManager,
+    )
+    manager = await MediaManager.request_async()
+    mm_session = manager.get_current_session() # As a personal convention, the name "session" is reserved for SQLAlchemy sessions
+    if mm_session is None:
+        raise RuntimeError("No media session is active.")
+
+    properties = await mm_session.try_get_media_properties_async()
+
+    return CurrentlyPlayingMetadata(
+        title=properties.title,
+        artists=split_artists(properties.artist),
+        album=properties.album_title,
+        duration=None
+    )
     
 def get_currently_playing_metadata() -> CurrentlyPlayingMetadata:
     user_os = platform.system()
@@ -45,6 +66,6 @@ def get_currently_playing_metadata() -> CurrentlyPlayingMetadata:
         case "Linux":
             return _get_currently_playing_metadata_linux()
         case "Windows":
-            raise NotImplementedError("Windows support not yet implemented.")
+            return asyncio.run(_get_currently_playing_metadata_windows())
         case _:
             raise ValueError(f"Platform '{user_os}' is not supported.")
