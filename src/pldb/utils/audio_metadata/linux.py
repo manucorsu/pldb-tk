@@ -2,6 +2,8 @@ import json
 import shutil
 import subprocess
 
+from pldb.lang.lang import ExceptionWithLang
+
 from ...utils.audio_metadata.dclass import CurrentlyPlayingMetadata
 from ...utils.fmt import split_artists
 from ...utils.maths import microseconds_to_seconds
@@ -16,7 +18,7 @@ _PLAYERCTL_COMMAND = [
 
 def get_currently_playing_metadata_linux() -> CurrentlyPlayingMetadata:
     if shutil.which("playerctl") is None:
-        raise RuntimeError("playerctl is not installed.")
+        raise ExceptionWithLang("err_install_playerctl")
     raw: dict[str, str] = json.loads(  # pyright: ignore[reportAny]
         subprocess.run(
             _PLAYERCTL_COMMAND, capture_output=True, text=True, check=False

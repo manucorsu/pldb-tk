@@ -57,9 +57,7 @@ def _load_language_dict(
     returned_dict = dict(sorted(returned_dict.items()))
 
     with open(lang_path, "w", encoding="utf-8") as f:
-        json.dump(returned_dict, f, indent=4, ensure_ascii=True)
-        # I hate ensure_ascii but Windows completely breaks Spanish
-        # diacritics without it
+        json.dump(returned_dict, f, indent=4, ensure_ascii=False)
         f.write("\n")
 
     return returned_dict, returned_dict["language_name"]
@@ -143,9 +141,10 @@ class Language:
 
 
 class ExceptionWithLang(Exception):
-    def __init__(self, message_lkey: str) -> None:
+    def __init__(self, message_lkey: str, after_message: str = "") -> None:
         self.message_lkey: str = message_lkey
+        self.after_message: str = after_message
         super().__init__(message_lkey)
 
     def get_translated_message(self, lang: Language) -> str:
-        return lang.get_phrase(self.message_lkey)
+        return lang.get_phrase(self.message_lkey) + self.after_message

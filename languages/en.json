@@ -2,6 +2,8 @@
     "artist": "artist",
     "current": "current",
     "err_install_playerctl": "playerctl is not installed. Please install it on your system in order to use this feature.",
+    "err_no_media_session": "No media session is currently active.",
+    "err_unsupported_os": "Unsupported operating system: ",
     "language": "language",
     "language_name": "English",
     "open_interactive_graph": "Open interactive graph",

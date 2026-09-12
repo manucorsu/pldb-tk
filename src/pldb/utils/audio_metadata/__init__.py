@@ -2,6 +2,8 @@ import asyncio
 import platform
 from typing import TYPE_CHECKING
 
+from pldb.lang.lang import ExceptionWithLang
+
 from .linux import get_currently_playing_metadata_linux
 from .windows import get_currently_playing_metadata_windows
 
@@ -17,4 +19,6 @@ def get_currently_playing_metadata() -> CurrentlyPlayingMetadata:
         case "Windows":
             return asyncio.run(get_currently_playing_metadata_windows())
         case _:
-            raise ValueError(f"Platform '{user_os}' is not supported.")
+            raise ExceptionWithLang(
+                message_lkey="err_unsupported_platform", after_message=user_os
+            )

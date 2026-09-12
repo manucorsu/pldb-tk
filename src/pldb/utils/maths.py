@@ -21,6 +21,12 @@ def to_percentage_dict(data: dict[str, float]) -> dict[str, float]:
 
 def microseconds_to_seconds(microseconds: int) -> int:
     """
-    Converts microseconds to seconds.
+    Converts microseconds to seconds, **truncating** the result.
+
+    Args:
+        microseconds (int): Microseconds to convert
+
+    Returns:
+        int: Seconds, truncated
     """
     return microseconds // 1_000_000
