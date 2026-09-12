@@ -1,12 +1,17 @@
 {
+    "album": "album",
     "artist": "artist",
     "current": "current",
+    "duration": "duration",
     "err_install_playerctl": "playerctl is not installed. Please install it on your system in order to use this feature.",
     "err_no_media_session": "No media session is currently active.",
+    "err_playerctl_loads_failed": "Couldn't load metadata from playerctl, likely because no audio is currently playing (JSONDecodeError).",
     "err_unsupported_os": "Unsupported operating system: ",
     "language": "language",
     "language_name": "English",
+    "metadata": "Currently playing metadata",
     "open_interactive_graph": "Open interactive graph",
+    "show_current_song_metadata": "Show current song metadata",
     "tag_acid": "Acid",
     "tag_acid_jazz": "Acid jazz",
     "tag_acid_punk": "Acid punk",
@@ -85,5 +90,7 @@
     "tag_trance": "Trance",
     "tag_tribal": "Tribal",
     "tag_triphop": "Trip-hop",
-    "tag_vocal": "Vocal"
+    "tag_vocal": "Vocal",
+    "title": "title",
+    "unknown": "unknown"
 }

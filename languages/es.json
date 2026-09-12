@@ -1,12 +1,17 @@
 {
+    "album": "álbum",
     "artist": "artista",
     "current": "actual",
+    "duration": "duración",
     "err_install_playerctl": "playerctl no está instalado. Por favor, instálalo en tu sistema para poder usar esta funcionalidad.",
-    "err_unsupported_os": "No se admite el sistema operativo: ",
     "err_no_media_session": "No hay ninguna sesión de medios activa.",
+    "err_playerctl_loads_failed": "No se pudieron cargar los metadatos desde playerctl, muy probablemente por que no se está reproduciendo nada (JSONDecodeError).",
+    "err_unsupported_os": "No se admite el sistema operativo: ",
     "language": "idioma",
     "language_name": "Español",
+    "metadata": "Metadatos de la canción actual",
     "open_interactive_graph": "Abrir gráfico interactivo",
+    "show_current_song_metadata": "Mostrar metadatos de la canción actual",
     "tag_acid": "Acid",
     "tag_acid_jazz": "Acid jazz",
     "tag_acid_punk": "Acid punk",
@@ -85,5 +90,7 @@
     "tag_trance": "Trance",
     "tag_tribal": "Tribal",
     "tag_triphop": "Trip-hop",
-    "tag_vocal": "Vocal"
+    "tag_vocal": "Vocal",
+    "title": "título",
+    "unknown": "desconocido"
 }
