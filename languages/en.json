@@ -1,6 +1,7 @@
 {
     "artist": "artist",
     "current": "current",
+    "err_install_playerctl": "playerctl is not installed. Please install it on your system in order to use this feature.",
     "language": "language",
     "language_name": "English",
     "open_interactive_graph": "Open interactive graph",
