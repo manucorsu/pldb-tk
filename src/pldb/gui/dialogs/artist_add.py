@@ -9,6 +9,7 @@ from ...database.models import Artist
 from ...database.repositories.artists import (
     artist_name_exists,
     create_artist,
+    delete_artist,
     update_artist,
 )
 from ...lang import Language
@@ -130,6 +131,12 @@ class ArtistAddDialog(tk.Toplevel):
             text=self._language.get_phrase("menu_back"),
             command=self.destroy,
         ).pack(side=tk.LEFT, padx=6)
+        if self._artist is not None:
+            ttk.Button(
+                buttons,
+                text=self._language.get_phrase("artist_delete"),
+                command=self._delete_artist,
+            ).pack(side=tk.LEFT, padx=6)
         ttk.Button(
             buttons,
             text=self._language.get_phrase(
@@ -139,6 +146,21 @@ class ArtistAddDialog(tk.Toplevel):
         ).pack(side=tk.LEFT, padx=6)
 
         name_entry.focus_set()
+
+    def _delete_artist(self) -> None:
+        if self._artist is None:
+            return
+        if not messagebox.askyesno(
+            self._language.get_phrase("artist_delete_title"),
+            self._language.get_phrase("artist_delete_warning"),
+            parent=self,
+        ):
+            return
+
+        with make_session() as session:
+            delete_artist(session, self._artist.id)
+        self._on_saved()
+        self.destroy()
 
     def _choose_picture(self) -> None:
         path = filedialog.askopenfilename(

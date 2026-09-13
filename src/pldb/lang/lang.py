@@ -148,9 +148,9 @@ class Language:
         country or territory's name in this Language.
 
         Note that it will not check if the code itself
-        is valid. It will just try to look it up, and will
-        return the placeholder lkey `isocountry_{code}` if
-        it's not found.
+        is valid. After verifying it has the proper length,
+        it will look it up as-is, and will return the placeholder
+        lkey "isocountry_{code}" if it's not found.
 
         Args:
             code (str): The ISO 3166-1 alpha-2 code.

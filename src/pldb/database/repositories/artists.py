@@ -1,7 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from ..models import Artist
+from ..models import Album, Artist, PlaylistSong, Song, SongArtist
+from ..models.tags import song_tags
 
 
 def get_all_artists(session: Session) -> list[Artist]:
@@ -56,3 +57,29 @@ def update_artist(
     artist.path_to_picture = path_to_picture
     session.commit()
     return artist
+
+
+def delete_artist(session: Session, artist_id: int) -> None:
+    """Delete an artist and all songs and albums owned by that artist."""
+    artist = session.get(Artist, artist_id)
+    if artist is None:
+        raise ValueError(f"Artist with id {artist_id} does not exist")
+
+    album_ids = select(Album.id).where(Album.main_artist_id == artist_id)
+    artist_song_ids = select(SongArtist.song_id).where(
+        SongArtist.artist_id == artist_id
+    )
+    song_ids = select(Song.id).where(
+        or_(Song.album_id.in_(album_ids), Song.id.in_(artist_song_ids))
+    )
+    affected_song_ids = list(session.scalars(song_ids))
+
+    session.execute(
+        delete(PlaylistSong).where(PlaylistSong.song_id.in_(affected_song_ids))
+    )
+    session.execute(delete(song_tags).where(song_tags.c.song_id.in_(affected_song_ids)))
+    session.execute(delete(SongArtist).where(SongArtist.song_id.in_(affected_song_ids)))
+    session.execute(delete(Song).where(Song.id.in_(affected_song_ids)))
+    session.execute(delete(Album).where(Album.id.in_(album_ids)))
+    session.delete(artist)
+    session.commit()
