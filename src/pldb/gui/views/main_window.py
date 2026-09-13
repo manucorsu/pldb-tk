@@ -70,6 +70,8 @@ class MainWindow(tk.Tk):
                 command=(
                     self._show_artists
                     if option == "menu_manage_artists"
+                    else self._open_chlang
+                    if option == "menu_settings"
                     else lambda: None
                 ),
                 width=24,

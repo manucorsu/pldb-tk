@@ -1,39 +1,60 @@
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
+
+from PIL import Image, ImageTk
 
 from ...database.engine import make_session
-from ...database.repositories.artists import artist_name_exists, create_artist
+from ...database.models import Artist
+from ...database.repositories.artists import (
+    artist_name_exists,
+    create_artist,
+    update_artist,
+)
 from ...lang import Language
 
 
 class ArtistAddDialog(tk.Toplevel):
     _language: Language
-    _on_added: Callable[[], None]
+    _on_saved: Callable[[], None]
+    _artist: Artist | None
     _artist_name: tk.StringVar
     _country_name: tk.StringVar
+    _picture_path: tk.StringVar
+    _picture_preview: ImageTk.PhotoImage | None
+    _picture_preview_label: ttk.Label
 
     def __init__(
         self,
         parent: tk.Tk | tk.Toplevel,
         language: Language,
-        on_added: Callable[[], None],
+        on_saved: Callable[[], None],
+        artist: Artist | None = None,
     ) -> None:
         super().__init__(parent)
         self._language = language
-        self._on_added = on_added
+        self._on_saved = on_saved
+        self._artist = artist
         self._country_codes: dict[str, str] = {}
         self._all_countries: tuple[str, ...] = ()
 
-        self.title(self._language.get_phrase("artist_add_title"))
+        title_key = "artist_update_title" if artist else "artist_add_title"
+        self.title(self._language.get_phrase(title_key))
         self.resizable(False, False)
         self.transient(parent)
-        self.grab_set()
 
         self._artist_name = tk.StringVar()
         self._country_name = tk.StringVar()
+        self._picture_path = tk.StringVar()
+        self._picture_preview = None
+        if artist is not None:
+            self._artist_name.set(artist.name)
+            if artist.path_to_picture:
+                self._picture_path.set(artist.path_to_picture)
         self._build()
         self.protocol("WM_DELETE_WINDOW", self.destroy)
+        self.wait_visibility()
+        self.grab_set()
 
     def _build(self) -> None:
         self.columnconfigure(1, weight=1)
@@ -56,6 +77,10 @@ class ArtistAddDialog(tk.Toplevel):
             if key.startswith("isocountry_")
         }
         self._all_countries = tuple(sorted(self._country_codes))
+        if self._artist is not None and self._artist.country_code:
+            self._country_name.set(
+                self._language.get_isocountry_name(self._artist.country_code)
+            )
         country_combo = ttk.Combobox(
             self,
             textvariable=self._country_name,
@@ -71,8 +96,35 @@ class ArtistAddDialog(tk.Toplevel):
         )
         country_combo.bind("<KeyRelease>", self._filter_countries)
 
+        ttk.Label(
+            self,
+            text=self._language.get_phrase("artist_picture"),
+        ).grid(row=2, column=0, padx=(12, 6), pady=6, sticky="nw")
+        picture_frame = ttk.Frame(self)
+        picture_frame.grid(
+            row=2,
+            column=1,
+            padx=(6, 12),
+            pady=6,
+            sticky="ew",
+        )
+        picture_frame.columnconfigure(0, weight=1)
+        ttk.Button(
+            picture_frame,
+            text=self._language.get_phrase("artist_choose_picture"),
+            command=self._choose_picture,
+        ).grid(row=0, column=0, sticky="w")
+        ttk.Label(
+            picture_frame,
+            textvariable=self._picture_path,
+        ).grid(row=1, column=0, pady=(4, 0), sticky="w")
+        self._picture_preview_label = ttk.Label(picture_frame)
+        self._picture_preview_label.grid(row=2, column=0, pady=(6, 0), sticky="w")
+        if self._picture_path.get():
+            self._set_picture_preview(self._picture_path.get())
+
         buttons = ttk.Frame(self)
-        buttons.grid(row=2, column=0, columnspan=2, pady=(6, 12))
+        buttons.grid(row=3, column=0, columnspan=2, pady=(6, 12))
         ttk.Button(
             buttons,
             text=self._language.get_phrase("menu_back"),
@@ -80,11 +132,43 @@ class ArtistAddDialog(tk.Toplevel):
         ).pack(side=tk.LEFT, padx=6)
         ttk.Button(
             buttons,
-            text=self._language.get_phrase("artist_add"),
-            command=self._add_artist,
+            text=self._language.get_phrase(
+                "artist_update" if self._artist else "artist_add"
+            ),
+            command=self._save_artist,
         ).pack(side=tk.LEFT, padx=6)
 
         name_entry.focus_set()
+
+    def _choose_picture(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self,
+            filetypes=(
+                (
+                    self._language.get_phrase("artist_picture_files"),
+                    "*.png *.jpg *.jpeg *.gif *.webp",
+                ),
+                (self._language.get_phrase("artist_all_files"), "*.*"),
+            ),
+        )
+        if path:
+            self._set_picture_preview(path)
+
+    def _set_picture_preview(self, path: str) -> None:
+        try:
+            with Image.open(path) as image:
+                preview = image.copy()
+            preview.thumbnail((180, 180))
+            self._picture_preview = ImageTk.PhotoImage(preview)
+        except OSError, ValueError:
+            messagebox.showwarning(
+                self._language.get_phrase("artist_picture"),
+                self._language.get_phrase("artist_invalid_picture"),
+                parent=self,
+            )
+            return
+        self._picture_path.set(path)
+        self._picture_preview_label.configure(image=self._picture_preview)
 
     def _filter_countries(self, _: tk.Event) -> None:
         query = self._country_name.get().casefold()
@@ -95,10 +179,11 @@ class ArtistAddDialog(tk.Toplevel):
         if isinstance(combo, ttk.Combobox):
             combo.configure(values=matches)
 
-    def _add_artist(self) -> None:
+    def _save_artist(self) -> None:
         name = self._artist_name.get().strip()
         country_name = self._country_name.get().strip()
         country_code = self._country_codes.get(country_name)
+        picture_path = self._picture_path.get().strip() or None
 
         if not name:
             messagebox.showwarning(
@@ -116,14 +201,35 @@ class ArtistAddDialog(tk.Toplevel):
             return
 
         with make_session() as session:
-            duplicate = artist_name_exists(session, name)
+            duplicate = artist_name_exists(
+                session,
+                name,
+                self._artist.id if self._artist else None,
+            )
             if duplicate and not messagebox.askyesno(
-                self._language.get_phrase("artist_duplicate_title"),
-                self._language.get_phrase("artist_duplicate_warning"),
+                self._language.get_phrase(
+                    "artist_update_duplicate_title"
+                    if self._artist
+                    else "artist_duplicate_title"
+                ),
+                self._language.get_phrase(
+                    "artist_update_duplicate_warning"
+                    if self._artist
+                    else "artist_duplicate_warning"
+                ),
                 parent=self,
             ):
                 return
-            create_artist(session, name, country_code)
+            if self._artist:
+                update_artist(
+                    session,
+                    self._artist.id,
+                    name,
+                    country_code,
+                    picture_path,
+                )
+            else:
+                create_artist(session, name, country_code, picture_path)
 
-        self._on_added()
+        self._on_saved()
         self.destroy()

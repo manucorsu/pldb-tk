@@ -4,6 +4,7 @@ from tkinter import ttk
 from typing import cast
 
 from ...database.engine import make_session
+from ...database.models import Artist
 from ...database.repositories.artists import get_all_artists
 from ...lang import Language
 from ..dialogs.artist_add import ArtistAddDialog
@@ -11,6 +12,7 @@ from ..dialogs.artist_add import ArtistAddDialog
 
 class ArtistsView(ttk.Frame):
     _language: Language
+    _sort_directions: dict[str, bool]
 
     def __init__(
         self,
@@ -21,6 +23,7 @@ class ArtistsView(ttk.Frame):
         super().__init__(parent, padding=20)
         self._language = language
         self._table: ttk.Treeview
+        self._sort_directions = {"name": False, "country": False}
         self._build(on_back)
 
     def _build(self, on_back: Callable[[], None]) -> None:
@@ -40,7 +43,14 @@ class ArtistsView(ttk.Frame):
             header,
             text=self._language.get_phrase("artists_title"),
             font=("System", 16, "bold"),
-        ).grid(row=0, column=1, sticky="w")
+            anchor="center",
+        ).grid(row=0, column=1, sticky="ew")
+        ttk.Label(
+            header,
+            text=self._language.get_phrase("artists_edit_hint"),
+            font=("System", 9, "italic"),
+            anchor="center",
+        ).grid(row=1, column=1, sticky="ew", pady=(2, 0))
         ttk.Button(
             header,
             text=self._language.get_phrase("artist_add"),
@@ -58,8 +68,16 @@ class ArtistsView(ttk.Frame):
             show="headings",
             selectmode="browse",
         )
-        self._table.heading("name", text=self._language.get_phrase("artist_name"))
-        self._table.heading("country", text=self._language.get_phrase("artist_country"))
+        self._table.heading(
+            "name",
+            text=self._language.get_phrase("artist_name"),
+            command=lambda: self._sort_table("name"),
+        )
+        self._table.heading(
+            "country",
+            text=self._language.get_phrase("artist_country"),
+            command=lambda: self._sort_table("country"),
+        )
         self._table.column("name", minwidth=160, stretch=True)
         self._table.column("country", minwidth=160, stretch=True)
         self._table.grid(row=0, column=0, sticky="nsew")
@@ -71,6 +89,7 @@ class ArtistsView(ttk.Frame):
         )
         scrollbar.grid(row=0, column=1, sticky="ns")
         self._table.configure(yscrollcommand=scrollbar.set)
+        self._table.bind("<Double-1>", self._on_artist_double_click)
 
         self._refresh_table()
 
@@ -87,7 +106,23 @@ class ArtistsView(ttk.Frame):
                 if artist.country_code
                 else self._language.get_phrase("unknown")
             )
-            self._table.insert("", tk.END, values=(artist.name, country))
+            self._table.insert(
+                "",
+                tk.END,
+                iid=str(artist.id),
+                values=(artist.name, country),
+            )
+
+    def _sort_table(self, column: str) -> None:
+        descending = self._sort_directions[column]
+        items = list(self._table.get_children(""))
+        items.sort(
+            key=lambda item: cast(str, self._table.set(item, column)).casefold(),
+            reverse=descending,
+        )
+        for index, item in enumerate(items):
+            self._table.move(item, "", index)
+        self._sort_directions[column] = not descending
 
     def _open_add_dialog(self) -> None:
         ArtistAddDialog(
@@ -95,3 +130,20 @@ class ArtistsView(ttk.Frame):
             self._language,
             self._refresh_table,
         )
+
+    def _on_artist_double_click(self, event: tk.Event) -> None:
+        if self._table.identify_region(event.x, event.y) == "heading":
+            return
+        selection = self._table.selection()
+        if not selection:
+            return
+        artist_id = int(selection[0])
+        with make_session() as session:
+            artist = session.get(Artist, artist_id)
+        if artist is not None:
+            ArtistAddDialog(
+                cast(tk.Tk, self.winfo_toplevel()),
+                self._language,
+                self._refresh_table,
+                artist,
+            )

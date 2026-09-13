@@ -20,7 +20,8 @@ def get_database_path() -> Path:
 
 
 database_url = f"sqlite:///{get_database_path()}"
-_engine = create_engine(database_url)
+_engine = create_engine(database_url, echo=True)
+_did_setup = False
 
 
 def _setup_db() -> None:
@@ -49,10 +50,12 @@ def _setup_db() -> None:
                 )
         session.add_all(new_tags)
         session.commit()
+        _did_setup = True
 
 
 def get_engine() -> Engine:
-    _setup_db()
+    if not _did_setup:
+        _setup_db()
     return _engine
 
 
