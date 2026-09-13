@@ -1,23 +1,22 @@
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import ttk
 
 from ...database.engine import make_session
 from ...database.repositories.config import get_config_or_create
 from ...lang import Language
-from ...lang.lang import ExceptionWithLang
-from ...utils.audio_metadata import get_currently_playing_metadata
 from ..dialogs.language_select import LanguageSelectDialog
+from .artists import ArtistsView
 
 
 class MainWindow(tk.Tk):
     _finished_init: bool
+    _app_title: str  # app name + version
 
     def __init__(self, app_name: str = "pldb", version: str = "0.1.0") -> None:
         super().__init__()
         self._finished_init = False
         self.app_name: str = app_name
         self.version: str = version
-        self.title(f"{self.app_name} {self.version}")
 
         lang_code = None
         with make_session() as session:
@@ -41,11 +40,55 @@ class MainWindow(tk.Tk):
         for child in self.winfo_children():
             child.destroy()
 
-        ttk.Button(
+        self._app_title = self._language.get_phrase("app_title").format(
+            app_name=self.app_name,
+            version=self.version,
+        )
+        self.title(self._app_title)
+
+        ttk.Label(
             self,
-            text=self.language.get_phrase("show_current_song_metadata"),
-            command=self._show_current_song_metadata,
-        ).pack(padx=10, pady=10)
+            text=self._app_title,
+            anchor="center",
+            font=("System", 16, "bold"),
+        ).pack(side=tk.TOP, fill=tk.X)
+
+        menu = ttk.Frame(self, padding=20)
+        menu.pack(expand=True)
+
+        menu_options = (
+            "menu_manage_artists",
+            "menu_manage_albums",
+            "menu_manage_playlists",
+            "menu_stats_graphs",
+            "menu_settings",
+        )
+        for row, option in enumerate(menu_options):
+            ttk.Button(
+                menu,
+                text=self._language.get_phrase(option),
+                command=(
+                    self._show_artists
+                    if option == "menu_manage_artists"
+                    else lambda: None
+                ),
+                width=24,
+            ).grid(row=row, column=0, pady=3, sticky="ew")
+
+        ttk.Button(
+            menu,
+            text=self._language.get_phrase("menu_exit"),
+            command=self.destroy,
+            width=24,
+        ).grid(row=len(menu_options), column=0, pady=(12, 3), sticky="ew")
+
+    def _show_artists(self) -> None:
+        for child in self.winfo_children():
+            child.destroy()
+        ArtistsView(self, self._language, self._setup).pack(
+            fill=tk.BOTH,
+            expand=True,
+        )
 
     @property
     def language(self) -> Language:
@@ -73,37 +116,3 @@ class MainWindow(tk.Tk):
         dialog = LanguageSelectDialog(self, current_language=self._language)
         self.wait_window(dialog)
         self.set_language(dialog.result)
-
-    def _show_current_song_metadata(self) -> None:
-        try:
-            metadata = get_currently_playing_metadata()
-        except ExceptionWithLang as error:
-            messagebox.showerror(
-                self.language.get_phrase("metadata"),
-                error.get_translated_message(self.language),
-                parent=self,
-            )
-            return
-        except RuntimeError as error:
-            messagebox.showerror(
-                self.language.get_phrase("metadata"), str(error), parent=self
-            )
-            return
-
-        duration = (
-            self.language.get_phrase("unknown")
-            if metadata.duration is None
-            else f"{metadata.duration // 60}:{metadata.duration % 60:02d}"
-        )
-        messagebox.showinfo(
-            self.language.get_phrase("metadata"),
-            "\n".join(
-                [
-                    f"{self.language.get_phrase('title')}: {metadata.title}",
-                    f"{self.language.get_phrase('artist')}: {', '.join(metadata.artists)}",
-                    f"{self.language.get_phrase('album')}: {metadata.album}",
-                    f"{self.language.get_phrase('duration')}: {duration}",
-                ]
-            ),
-            parent=self,
-        )

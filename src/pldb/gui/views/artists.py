@@ -1,0 +1,97 @@
+import tkinter as tk
+from collections.abc import Callable
+from tkinter import ttk
+from typing import cast
+
+from ...database.engine import make_session
+from ...database.repositories.artists import get_all_artists
+from ...lang import Language
+from ..dialogs.artist_add import ArtistAddDialog
+
+
+class ArtistsView(ttk.Frame):
+    _language: Language
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        language: Language,
+        on_back: Callable[[], None],
+    ) -> None:
+        super().__init__(parent, padding=20)
+        self._language = language
+        self._table: ttk.Treeview
+        self._build(on_back)
+
+    def _build(self, on_back: Callable[[], None]) -> None:
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(1, weight=1)
+
+        header = ttk.Frame(self)
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        header.columnconfigure(1, weight=1)
+
+        ttk.Button(
+            header,
+            text=self._language.get_phrase("menu_back"),
+            command=on_back,
+        ).grid(row=0, column=0, padx=(0, 12))
+        ttk.Label(
+            header,
+            text=self._language.get_phrase("artists_title"),
+            font=("System", 16, "bold"),
+        ).grid(row=0, column=1, sticky="w")
+        ttk.Button(
+            header,
+            text=self._language.get_phrase("artist_add"),
+            command=self._open_add_dialog,
+        ).grid(row=0, column=2, padx=(12, 0))
+
+        table_frame = ttk.Frame(self)
+        table_frame.grid(row=1, column=0, sticky="nsew")
+        table_frame.columnconfigure(0, weight=1)
+        table_frame.rowconfigure(0, weight=1)
+
+        self._table = ttk.Treeview(
+            table_frame,
+            columns=("name", "country"),
+            show="headings",
+            selectmode="browse",
+        )
+        self._table.heading("name", text=self._language.get_phrase("artist_name"))
+        self._table.heading("country", text=self._language.get_phrase("artist_country"))
+        self._table.column("name", minwidth=160, stretch=True)
+        self._table.column("country", minwidth=160, stretch=True)
+        self._table.grid(row=0, column=0, sticky="nsew")
+
+        scrollbar = ttk.Scrollbar(
+            table_frame,
+            orient=tk.VERTICAL,
+            command=cast(Callable[..., tuple[float, float] | None], self._table.yview),
+        )
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self._table.configure(yscrollcommand=scrollbar.set)
+
+        self._refresh_table()
+
+    def _refresh_table(self) -> None:
+        for item in self._table.get_children():
+            self._table.delete(item)
+
+        with make_session() as session:
+            artists = get_all_artists(session)
+
+        for artist in artists:
+            country = (
+                self._language.get_isocountry_name(artist.country_code)
+                if artist.country_code
+                else self._language.get_phrase("unknown")
+            )
+            self._table.insert("", tk.END, values=(artist.name, country))
+
+    def _open_add_dialog(self) -> None:
+        ArtistAddDialog(
+            cast(tk.Tk, self.winfo_toplevel()),
+            self._language,
+            self._refresh_table,
+        )

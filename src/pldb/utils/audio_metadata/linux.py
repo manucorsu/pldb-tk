@@ -25,10 +25,8 @@ def get_currently_playing_metadata_linux() -> CurrentlyPlayingMetadata:
                 _PLAYERCTL_COMMAND, capture_output=True, text=True, check=False
             ).stdout
         )
-    except json.JSONDecodeError as ex:
-        raise ExceptionWithLang(
-            message_lkey="err_playerctl_loads_failed", after_message=f"\n{ex}"
-        )
+    except json.JSONDecodeError:
+        raise ExceptionWithLang(message_lkey="err_playerctl_loads_failed")
     artists = split_artists(raw["artist"])
     duration = microseconds_to_seconds(int(raw["length"]))
     return CurrentlyPlayingMetadata(

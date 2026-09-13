@@ -142,6 +142,30 @@ class Language:
             return key
         return value
 
+    def get_isocountry_name(self, code: str) -> str:
+        """
+        Converts an ISO 3166-1 alpha-2 code into the
+        country or territory's name in this Language.
+
+        Note that it will not check if the code itself
+        is valid. It will just try to look it up, and will
+        return the placeholder lkey `isocountry_{code}` if
+        it's not found.
+
+        Args:
+            code (str): The ISO 3166-1 alpha-2 code.
+
+        Returns:
+            str: The country or territory's name in this Language.
+
+        Raises:
+            ValueError: If the provided string is not exactly two characters long after `.strip()`.
+        """
+        code = code.strip().lower()
+        if len(code) != 2:
+            raise ValueError(f"Invalid ISO country code: {code}")
+        return self.get_phrase(f"isocountry_{code}")
+
 
 class ExceptionWithLang(Exception):
     def __init__(self, message_lkey: str, after_message: str = "") -> None:
