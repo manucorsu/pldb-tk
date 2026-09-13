@@ -31,3 +31,9 @@ def split_artists(raw: str) -> list[str]:
     for artist in artists:
         final_artists.extend(artist.split("&"))
     return [a.strip() for a in final_artists]
+
+
+def none_if_empty(value: str | None) -> str | None:
+    if value is None or value.strip() == "":
+        return None
+    return value.strip()

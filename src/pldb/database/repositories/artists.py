@@ -29,12 +29,14 @@ def create_artist(
     name: str,
     country_code: str | None,
     path_to_picture: str | None = None,
+    url: str | None = None,
 ) -> Artist:
     """Insert and return a new artist."""
     artist = Artist(
         name=name,
         country_code=country_code,
         path_to_picture=path_to_picture,
+        url=url,
     )
     session.add(artist)
     session.commit()
@@ -47,6 +49,7 @@ def update_artist(
     name: str,
     country_code: str | None,
     path_to_picture: str | None = None,
+    url: str | None = None,
 ) -> Artist:
     """Update and return an existing artist."""
     artist = session.get(Artist, artist_id)
@@ -55,6 +58,7 @@ def update_artist(
     artist.name = name
     artist.country_code = country_code
     artist.path_to_picture = path_to_picture
+    artist.url = url
     session.commit()
     return artist
 

@@ -372,5 +372,6 @@
     "tag_triphop": "Trip-hop",
     "tag_vocal": "Vocal",
     "title": "título",
-    "unknown": "desconocido"
+    "unknown": "desconocido",
+    "url_optional": "URL (opcional)"
 }

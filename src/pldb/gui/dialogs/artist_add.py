@@ -13,6 +13,7 @@ from ...database.repositories.artists import (
     update_artist,
 )
 from ...lang import Language
+from ...utils.fmt import none_if_empty
 
 
 class ArtistAddDialog(tk.Toplevel):
@@ -97,13 +98,23 @@ class ArtistAddDialog(tk.Toplevel):
         )
         country_combo.bind("<KeyRelease>", self._filter_countries)
 
+        ttk.Label(self, text=self._language.get_phrase("url_optional")).grid(
+            row=2, column=0, padx=(6, 12), pady=6, sticky="ew"
+        )
+
+        self._url: tk.StringVar = tk.StringVar()
+        if self._artist is not None:
+            self._url.set(self._artist.url or "")
+        url_entry = ttk.Entry(self, textvariable=self._url, width=32)
+        url_entry.grid(row=2, column=1, padx=(6, 12), pady=6, sticky="ew")
+
         ttk.Label(
             self,
             text=self._language.get_phrase("artist_picture"),
-        ).grid(row=2, column=0, padx=(12, 6), pady=6, sticky="nw")
+        ).grid(row=3, column=0, padx=(12, 6), pady=6, sticky="nw")
         picture_frame = ttk.Frame(self)
         picture_frame.grid(
-            row=2,
+            row=3,
             column=1,
             padx=(6, 12),
             pady=6,
@@ -125,7 +136,7 @@ class ArtistAddDialog(tk.Toplevel):
             self._set_picture_preview(self._picture_path.get())
 
         buttons = ttk.Frame(self)
-        buttons.grid(row=3, column=0, columnspan=2, pady=(6, 12))
+        buttons.grid(row=4, column=0, columnspan=2, pady=(6, 12))
         ttk.Button(
             buttons,
             text=self._language.get_phrase("menu_back"),
@@ -206,6 +217,7 @@ class ArtistAddDialog(tk.Toplevel):
         country_name = self._country_name.get().strip()
         country_code = self._country_codes.get(country_name)
         picture_path = self._picture_path.get().strip() or None
+        url = none_if_empty(self._url.get().strip())
 
         if not name:
             messagebox.showwarning(
@@ -249,9 +261,10 @@ class ArtistAddDialog(tk.Toplevel):
                     name,
                     country_code,
                     picture_path,
+                    url,
                 )
             else:
-                create_artist(session, name, country_code, picture_path)
+                create_artist(session, name, country_code, picture_path, url)
 
         self._on_saved()
         self.destroy()
