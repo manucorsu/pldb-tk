@@ -8,6 +8,9 @@ def get_path(lang_code: str) -> Path:
     return Path(f"./languages/{lang_code}.json")
 
 
+_LF = "\n"
+
+
 def _load_language_dict(
     lang_code: str, mandatory_keys: set[str] | None = None
 ) -> tuple[dict[str, str], str]:
@@ -31,7 +34,7 @@ def _load_language_dict(
             mandatory_keys.add("language_name")
 
     lang_path = get_path(lang_code)
-    with open(lang_path, "r") as f:
+    with open(lang_path, "r", encoding="utf-8") as f:
         raw: dict[object, object] = dict(json.load(f))  # pyright: ignore[reportAny]
 
     returned_dict: dict[str, str] = {}
@@ -56,7 +59,7 @@ def _load_language_dict(
 
     returned_dict = dict(sorted(returned_dict.items()))
 
-    with open(lang_path, "w", encoding="utf-8") as f:
+    with open(lang_path, "w", encoding="utf-8", newline=_LF) as f:
         json.dump(returned_dict, f, indent=4, ensure_ascii=False)
         f.write("\n")
 
