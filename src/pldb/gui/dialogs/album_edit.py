@@ -20,6 +20,8 @@ class AlbumEditDialog(tk.Toplevel):
     _title: tk.StringVar
     _artist_name: tk.StringVar
     _year: tk.StringVar
+    _note: tk.StringVar
+    _uploaded_manually: tk.BooleanVar
     _picture_path: tk.StringVar
     _picture_preview: ImageTk.PhotoImage | None
     _picture_preview_label: ttk.Label
@@ -46,6 +48,10 @@ class AlbumEditDialog(tk.Toplevel):
         self._title = tk.StringVar(value=album.title if album else "")
         self._artist_name = tk.StringVar(value=str(album.main_artist) if album else "")
         self._year = tk.StringVar(value=str(album.year) if album and album.year else "")
+        self._note = tk.StringVar(value=album.note if album and album.note else "")
+        self._uploaded_manually = tk.BooleanVar(
+            value=album.uploaded_manually if album else False
+        )
         self._picture_path = tk.StringVar(
             value=album.path_to_picture if album and album.path_to_picture else ""
         )
@@ -81,20 +87,31 @@ class AlbumEditDialog(tk.Toplevel):
             width=29,
         )
         artist_combo.grid(row=3, column=1, padx=(6, 12), pady=6, sticky="ew")
-        ttk.Label(self, text=self._language.get_phrase("url_optional")).grid(
+        ttk.Label(self, text=self._language.get_phrase("note_optional")).grid(
             row=4, column=0, padx=(12, 6), pady=6, sticky="w"
+        )
+        ttk.Entry(self, textvariable=self._note, width=32).grid(
+            row=4, column=1, padx=(6, 12), pady=6, sticky="ew"
+        )
+        ttk.Checkbutton(
+            self,
+            text=self._language.get_phrase("album_uploaded_manually"),
+            variable=self._uploaded_manually,
+        ).grid(row=5, column=1, padx=(6, 12), pady=6, sticky="w")
+        ttk.Label(self, text=self._language.get_phrase("url_optional")).grid(
+            row=6, column=0, padx=(12, 6), pady=6, sticky="w"
         )
         self._url = tk.StringVar(
             value=self._album.url if self._album and self._album.url else ""
         )
         ttk.Entry(self, textvariable=self._url, width=32).grid(
-            row=4, column=1, padx=(6, 12), pady=6, sticky="ew"
+            row=6, column=1, padx=(6, 12), pady=6, sticky="ew"
         )
         ttk.Label(self, text=self._language.get_phrase("album_cover")).grid(
-            row=5, column=0, padx=(12, 6), pady=6, sticky="nw"
+            row=7, column=0, padx=(12, 6), pady=6, sticky="nw"
         )
         cover_frame = ttk.Frame(self)
-        cover_frame.grid(row=5, column=1, padx=(6, 12), pady=6, sticky="ew")
+        cover_frame.grid(row=7, column=1, padx=(6, 12), pady=6, sticky="ew")
         ttk.Button(
             cover_frame,
             text=self._language.get_phrase("album_choose_cover"),
@@ -110,7 +127,7 @@ class AlbumEditDialog(tk.Toplevel):
         if self._picture_path.get():
             self._set_picture_preview(self._picture_path.get())
         buttons = ttk.Frame(self)
-        buttons.grid(row=6, column=0, columnspan=2, pady=(6, 12))
+        buttons.grid(row=8, column=0, columnspan=2, pady=(6, 12))
         ttk.Button(
             buttons, text=self._language.get_phrase("menu_back"), command=self.destroy
         ).pack(side=tk.LEFT, padx=6)
@@ -177,6 +194,8 @@ class AlbumEditDialog(tk.Toplevel):
             title,
             artist.id,
             year,
+            none_if_empty(self._note.get().strip()),
+            self._uploaded_manually.get(),
             self._picture_path.get().strip() or None,
             none_if_empty(self._url.get().strip()),
         )

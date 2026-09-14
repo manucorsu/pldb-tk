@@ -22,6 +22,7 @@ class SongEditDialog(tk.Toplevel):
     _song: Song | None
     _album_id: int
     _title: tk.StringVar
+    _note: tk.StringVar
     _minutes: tk.StringVar
     _seconds: tk.StringVar
     _disc_number: tk.StringVar
@@ -58,6 +59,7 @@ class SongEditDialog(tk.Toplevel):
         self.resizable(False, False)
         self.transient(parent)
         self._title = tk.StringVar(value=song.title if song else "")
+        self._note = tk.StringVar(value=song.note if song and song.note else "")
         duration = song.duration if song else 0
         self._minutes = tk.StringVar(value=str(duration // 60))
         self._seconds = tk.StringVar(value=str(duration % 60))
@@ -104,6 +106,13 @@ class SongEditDialog(tk.Toplevel):
         )
 
         next_row = duration_row + 1
+        ttk.Label(self, text=self._language.get_phrase("note_optional")).grid(
+            row=next_row, column=0, padx=(12, 6), pady=6, sticky="w"
+        )
+        ttk.Entry(self, textvariable=self._note, width=28).grid(
+            row=next_row, column=1, padx=(6, 12), pady=6, sticky="ew"
+        )
+        next_row += 1
         with make_session() as session:
             artists = get_all_artists(session)
             tags = list(session.query(Tag).order_by(Tag.name).all())
@@ -279,6 +288,7 @@ class SongEditDialog(tk.Toplevel):
                     self._album_id,
                     title,
                     duration,
+                    self._note.get().strip() or None,
                     disc_number,
                     track_number,
                 )
@@ -293,6 +303,7 @@ class SongEditDialog(tk.Toplevel):
                     self._song.id,
                     title,
                     duration,
+                    self._note.get().strip() or None,
                     disc_number,
                     track_number,
                 )

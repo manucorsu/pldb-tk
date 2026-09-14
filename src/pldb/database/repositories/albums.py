@@ -1,14 +1,21 @@
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, nulls_last, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Album, PlaylistSong, Song, SongArtist, Tag
+from ..models import Album, Artist, PlaylistSong, Song, SongArtist, Tag
 from ..models.tags import song_tags
 
 
 def get_all_albums(session: Session) -> list[Album]:
     return list(
         session.scalars(
-            select(Album).options(selectinload(Album.main_artist)).order_by(Album.title)
+            select(Album)
+            .join(Album.main_artist)
+            .options(selectinload(Album.main_artist))
+            .order_by(
+                nulls_last(Album.year),
+                func.lower(Artist.name),
+                func.lower(Album.title),
+            )
         ).all()
     )
 
@@ -31,6 +38,8 @@ def create_album(
     title: str,
     main_artist_id: int,
     year: int | None,
+    note: str | None,
+    uploaded_manually: bool,
     path_to_picture: str | None,
     url: str | None,
 ) -> Album:
@@ -38,6 +47,8 @@ def create_album(
         title=title,
         main_artist_id=main_artist_id,
         year=year,
+        note=note,
+        uploaded_manually=uploaded_manually,
         path_to_picture=path_to_picture,
         url=url,
     )
@@ -52,6 +63,8 @@ def update_album(
     title: str,
     main_artist_id: int,
     year: int | None,
+    note: str | None,
+    uploaded_manually: bool,
     path_to_picture: str | None,
     url: str | None,
 ) -> Album:
@@ -61,6 +74,8 @@ def update_album(
     album.title = title
     album.main_artist_id = main_artist_id
     album.year = year
+    album.note = note
+    album.uploaded_manually = uploaded_manually
     album.path_to_picture = path_to_picture
     album.url = url
     session.commit()
@@ -85,6 +100,7 @@ def create_song(
     album_id: int,
     title: str,
     duration: int,
+    note: str | None,
     disc_number: int,
     track_number: int,
 ) -> Song:
@@ -92,6 +108,7 @@ def create_song(
         album_id=album_id,
         title=title,
         duration=duration,
+        note=note,
         disc_number=disc_number,
         track_number=track_number,
     )
@@ -105,6 +122,7 @@ def update_song(
     song_id: int,
     title: str,
     duration: int,
+    note: str | None,
     disc_number: int,
     track_number: int,
 ) -> Song:
@@ -113,6 +131,7 @@ def update_song(
         raise ValueError(f"Song with id {song_id} does not exist")
     song.title = title
     song.duration = duration
+    song.note = note
     song.disc_number = disc_number
     song.track_number = track_number
     session.commit()

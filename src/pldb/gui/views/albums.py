@@ -124,8 +124,8 @@ class AlbumsView(ttk.Frame):
             self._song_list.heading(column, text=self._language.get_phrase(key))
         self._song_list.column("track", width=55, stretch=False, anchor="center")
         self._song_list.column("title", minwidth=180, stretch=True)
-        self._song_list.column("artists", minwidth=150, stretch=True)
-        self._song_list.column("duration", width=100, stretch=False)
+        self._song_list.column("artists", minwidth=200, stretch=True)
+        self._song_list.column("duration", width=65, stretch=False, anchor="center")
         self._song_list.grid(row=0, column=0, sticky="nsew")
         self._song_list.bind("<Double-1>", self._edit_song)
         ttk.Button(
