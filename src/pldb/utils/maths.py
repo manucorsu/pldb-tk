@@ -2,6 +2,8 @@
 General-purpose math functions.
 """
 
+from typing import Literal, overload
+
 
 def to_percentage_dict(data: dict[str, float]) -> dict[str, float]:
     """
@@ -30,3 +32,26 @@ def microseconds_to_seconds(microseconds: int) -> int:
         int: Seconds, truncated
     """
     return microseconds // 1_000_000
+
+
+@overload
+def split_duration(seconds: int, mode: Literal["hh:mm:ss"]) -> tuple[int, int, int]: ...
+
+
+@overload
+def split_duration(
+    seconds: int, mode: Literal["mm:ss"] = "mm:ss"
+) -> tuple[int, int]: ...
+
+
+def split_duration(
+    seconds: int, mode: Literal["hh:mm:ss", "mm:ss"] = "mm:ss"
+) -> tuple[int, int] | tuple[int, int, int]:
+    if mode == "hh:mm:ss":
+        hours = seconds // 3600
+        minutes = (seconds % 3600) // 60
+        seconds = seconds % 60
+        return hours, minutes, seconds
+    minutes = seconds // 60
+    seconds = seconds % 60
+    return minutes, seconds

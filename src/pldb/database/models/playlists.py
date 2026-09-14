@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, override
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -16,3 +16,7 @@ class Playlist(Base):
         back_populates="playlist",
         order_by="PlaylistSong.position",
     )
+
+    @override
+    def __str__(self) -> str:
+        return self.title

@@ -1,7 +1,7 @@
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Playlist, PlaylistSong, Song
+from ..models import Playlist, PlaylistSong, Song, SongArtist
 
 
 def get_all_playlists(session: Session) -> list[Playlist]:
@@ -12,7 +12,12 @@ def get_playlist(session: Session, playlist_id: int) -> Playlist | None:
     return session.scalar(
         select(Playlist)
         .where(Playlist.id == playlist_id)
-        .options(selectinload(Playlist.song_links).selectinload(PlaylistSong.song))
+        .options(
+            selectinload(Playlist.song_links)
+            .selectinload(PlaylistSong.song)
+            .selectinload(Song.artist_links)
+            .selectinload(SongArtist.artist)
+        )
     )
 
 

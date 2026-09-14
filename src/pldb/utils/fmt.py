@@ -37,3 +37,20 @@ def none_if_empty(value: str | None) -> str | None:
     if value is None or value.strip() == "":
         return None
     return value.strip()
+
+
+def format_split_duration(hh: int, mm: int, ss: int) -> str:
+    """
+    Formats a split duration into a string.
+
+    Args:
+        hh (int): Hours
+        mm (int): Minutes
+        ss (int): Seconds
+
+    Returns:
+        str: Formatted duration
+    """
+    if hh > 0:
+        return f"{hh:02d}:{mm:02d}:{ss:02d}"
+    return f"{mm:02d}:{ss:02d}"

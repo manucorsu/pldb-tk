@@ -2,6 +2,7 @@ import tkinter as tk
 from collections.abc import Callable
 from tkinter import filedialog, messagebox, ttk
 
+import platformdirs
 from PIL import Image, ImageTk
 
 from ...database.engine import make_session
@@ -183,6 +184,7 @@ class ArtistAddDialog(tk.Toplevel):
                 ),
                 (self._language.get_phrase("artist_all_files"), "*.*"),
             ),
+            initialdir=platformdirs.user_pictures_path(),
         )
         if path:
             self._set_picture_preview(path)
@@ -226,7 +228,7 @@ class ArtistAddDialog(tk.Toplevel):
                 parent=self,
             )
             return
-        if not country_code:
+        if country_name and not country_code:
             messagebox.showwarning(
                 self._language.get_phrase("artist_add_title"),
                 self._language.get_phrase("artist_invalid_country"),

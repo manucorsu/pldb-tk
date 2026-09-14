@@ -1,0 +1,318 @@
+import tkinter as tk
+from collections.abc import Callable
+from tkinter import messagebox, ttk
+from typing import cast
+
+from ...database.engine import make_session
+from ...database.models import Album, Artist, Playlist, Song, SongArtist, Tag
+from ...database.repositories.albums import (
+    create_song,
+    delete_song,
+    update_song,
+    update_song_artists_and_tags,
+)
+from ...database.repositories.artists import get_all_artists
+from ...database.repositories.playlists import add_song, get_all_playlists
+from ...lang import Language
+
+
+class SongEditDialog(tk.Toplevel):
+    _language: Language
+    _on_saved: Callable[[], None]
+    _song: Song | None
+    _album_id: int
+    _title: tk.StringVar
+    _minutes: tk.StringVar
+    _seconds: tk.StringVar
+    _disc_number: tk.StringVar
+    _track_number: tk.StringVar
+    _artist_list: tk.Listbox
+    _tag_list: tk.Listbox
+    _visible_artist_ids: list[int]
+    _visible_tag_ids: list[int]
+    _artists: list[Artist]
+    _tags: list[Tag]
+    _playlist_variables: dict[int, tk.BooleanVar]
+    _playlists: list[Playlist]
+
+    def __init__(
+        self,
+        parent: tk.Tk,
+        language: Language,
+        album_id: int,
+        on_saved: Callable[[], None],
+        song: Song | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._language = language
+        self._album_id = album_id
+        self._on_saved = on_saved
+        self._song = song
+        self._playlists = []
+        self._playlist_variables = {}
+        self._visible_artist_ids = []
+        self._visible_tag_ids = []
+        self.title(
+            language.get_phrase("song_update_title" if song else "song_add_title")
+        )
+        self.resizable(False, False)
+        self.transient(parent)
+        self._title = tk.StringVar(value=song.title if song else "")
+        duration = song.duration if song else 0
+        self._minutes = tk.StringVar(value=str(duration // 60))
+        self._seconds = tk.StringVar(value=str(duration % 60))
+        self._disc_number = tk.StringVar(value=str(song.disc_number) if song else "1")
+        self._track_number = tk.StringVar(value=str(song.track_number) if song else "1")
+        self._build()
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
+        self.wait_visibility()
+        self.grab_set()
+
+    def _build(self) -> None:
+        fields = (
+            ("song_title_label", self._title),
+            ("song_disc_number", self._disc_number),
+            ("song_track_number", self._track_number),
+        )
+        for row, (key, variable) in enumerate(fields):
+            ttk.Label(self, text=self._language.get_phrase(key)).grid(
+                row=row, column=0, padx=(12, 6), pady=6, sticky="w"
+            )
+            ttk.Entry(self, textvariable=variable, width=28).grid(
+                row=row, column=1, padx=(6, 12), pady=6, sticky="ew"
+            )
+        duration_row = len(fields)
+        ttk.Label(self, text=self._language.get_phrase("duration")).grid(
+            row=duration_row, column=0, padx=(12, 6), pady=6, sticky="w"
+        )
+        duration_frame = ttk.Frame(self)
+        duration_frame.grid(
+            row=duration_row, column=1, padx=(6, 12), pady=6, sticky="ew"
+        )
+        ttk.Entry(duration_frame, textvariable=self._minutes, width=8).pack(
+            side=tk.LEFT
+        )
+        ttk.Label(duration_frame, text=self._language.get_phrase("song_minutes")).pack(
+            side=tk.LEFT, padx=(4, 8)
+        )
+        ttk.Label(duration_frame, text=":").pack(side=tk.LEFT, padx=4)
+        ttk.Entry(duration_frame, textvariable=self._seconds, width=8).pack(
+            side=tk.LEFT
+        )
+        ttk.Label(duration_frame, text=self._language.get_phrase("song_seconds")).pack(
+            side=tk.LEFT, padx=(4, 0)
+        )
+
+        next_row = duration_row + 1
+        with make_session() as session:
+            artists = get_all_artists(session)
+            tags = list(session.query(Tag).order_by(Tag.name).all())
+            selected_artist_ids: set[int]
+            if self._song is None:
+                album = session.get(Album, self._album_id)
+                selected_artist_ids = {album.main_artist_id} if album else set()
+                selected_tag_ids: set[int] = set()
+            else:
+                selected_artist_ids = {
+                    link.artist_id
+                    for link in session.query(SongArtist)
+                    .filter(SongArtist.song_id == self._song.id)
+                    .all()
+                }
+                song = session.get(Song, self._song.id)
+                selected_tag_ids = {tag.id for tag in song.tags} if song else set()
+        self._artists = artists
+        self._tags = tags
+        self._artist_list = self._build_selector(
+            next_row,
+            "song_artists",
+            [artist.name for artist in artists],
+            selected_artist_ids,
+            self._visible_artist_ids,
+        )
+        self._tag_list = self._build_selector(
+            next_row + 1,
+            "song_tags",
+            [
+                self._language.get_phrase(tag.name) if tag.builtin else tag.name
+                for tag in tags
+            ],
+            selected_tag_ids,
+            self._visible_tag_ids,
+        )
+        next_row += 2
+        if self._song is None:
+            with make_session() as session:
+                self._playlists = get_all_playlists(session)
+            if self._playlists:
+                playlist_frame = ttk.LabelFrame(
+                    self, text=self._language.get_phrase("song_playlists")
+                )
+                playlist_frame.grid(
+                    row=next_row,
+                    column=0,
+                    columnspan=2,
+                    padx=12,
+                    pady=6,
+                    sticky="ew",
+                )
+                for playlist in self._playlists:
+                    variable = tk.BooleanVar(value=False)
+                    self._playlist_variables[playlist.id] = variable
+                    ttk.Checkbutton(
+                        playlist_frame,
+                        text=playlist.title,
+                        variable=variable,
+                    ).pack(anchor="w")
+                next_row += 1
+
+        buttons = ttk.Frame(self)
+        buttons.grid(row=next_row, column=0, columnspan=2, pady=(6, 12))
+        ttk.Button(
+            buttons, text=self._language.get_phrase("menu_back"), command=self.destroy
+        ).pack(side=tk.LEFT, padx=6)
+        if self._song is not None:
+            ttk.Button(
+                buttons,
+                text=self._language.get_phrase("song_delete"),
+                command=self._delete,
+            ).pack(side=tk.LEFT, padx=6)
+        ttk.Button(
+            buttons,
+            text=self._language.get_phrase("song_update" if self._song else "song_add"),
+            command=self._save,
+        ).pack(side=tk.LEFT, padx=6)
+
+    def _build_selector(
+        self,
+        row: int,
+        label_key: str,
+        values: list[str],
+        selected_ids: set[int],
+        visible_ids: list[int],
+    ) -> tk.Listbox:
+        ttk.Label(self, text=self._language.get_phrase(label_key)).grid(
+            row=row, column=0, padx=(12, 6), pady=6, sticky="nw"
+        )
+        frame = ttk.Frame(self)
+        frame.grid(row=row, column=1, padx=(6, 12), pady=6, sticky="ew")
+        search = tk.StringVar()
+        ttk.Entry(frame, textvariable=search, width=28).pack(fill="x")
+        listbox = tk.Listbox(
+            frame, selectmode=tk.MULTIPLE, height=5, exportselection=False
+        )
+        listbox.pack(side=tk.LEFT, fill="both", expand=True, pady=(4, 0))
+        scrollbar = ttk.Scrollbar(
+            frame,
+            orient="vertical",
+            command=cast(Callable[..., tuple[float, float] | None], listbox.yview),
+        )
+        scrollbar.pack(side=tk.RIGHT, fill="y", pady=(4, 0))
+        listbox.configure(yscrollcommand=scrollbar.set)
+
+        def refresh(*_: object) -> None:
+            query = search.get().casefold()
+            current_selection = set(
+                cast(
+                    tuple[int, ...],
+                    listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
+                )
+            )
+            selected_ids.difference_update(
+                visible_ids[index] for index in range(len(visible_ids))
+            )
+            selected_ids.update(visible_ids[index] for index in current_selection)
+            listbox.delete(0, tk.END)
+            visible_ids.clear()
+            item_ids = (
+                [artist.id for artist in self._artists]
+                if label_key == "song_artists"
+                else [tag.id for tag in self._tags]
+            )
+            for item_id, value in zip(item_ids, values):
+                if query in value.casefold():
+                    visible_ids.append(item_id)
+                    listbox.insert(tk.END, value)
+                    if item_id in selected_ids:
+                        listbox.selection_set(tk.END)
+
+        search.trace_add("write", refresh)
+        refresh()
+        return listbox
+
+    def _selected_ids(self, listbox: tk.Listbox, visible_ids: list[int]) -> list[int]:
+        selection = cast(
+            tuple[int, ...],
+            listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
+        )
+        return [visible_ids[index] for index in selection]
+
+    def _save(self) -> None:
+        title = self._title.get().strip()
+        try:
+            minutes = int(self._minutes.get())
+            seconds = int(self._seconds.get())
+            disc_number = int(self._disc_number.get())
+            track_number = int(self._track_number.get())
+        except ValueError:
+            minutes = seconds = disc_number = track_number = 0
+        if (
+            not title
+            or minutes < 0
+            or seconds < 0
+            or seconds > 59
+            or disc_number < 1
+            or track_number < 1
+        ):
+            messagebox.showwarning(
+                self._language.get_phrase("song_invalid_title"),
+                self._language.get_phrase("song_invalid_values"),
+                parent=self,
+            )
+            return
+        duration = minutes * 60 + seconds
+        with make_session() as session:
+            song_id: int
+            if self._song is None:
+                song = create_song(
+                    session,
+                    self._album_id,
+                    title,
+                    duration,
+                    disc_number,
+                    track_number,
+                )
+                song_id = song.id
+                for playlist_id, variable in self._playlist_variables.items():
+                    if variable.get():
+                        add_song(session, playlist_id, song.id)
+            else:
+                song_id = self._song.id
+                update_song(
+                    session,
+                    self._song.id,
+                    title,
+                    duration,
+                    disc_number,
+                    track_number,
+                )
+            update_song_artists_and_tags(
+                session,
+                song_id,
+                self._selected_ids(self._artist_list, self._visible_artist_ids),
+                self._selected_ids(self._tag_list, self._visible_tag_ids),
+            )
+        self._on_saved()
+        self.destroy()
+
+    def _delete(self) -> None:
+        if self._song is None or not messagebox.askyesno(
+            self._language.get_phrase("song_delete_title"),
+            self._language.get_phrase("song_delete_warning"),
+            parent=self,
+        ):
+            return
+        with make_session() as session:
+            delete_song(session, self._song.id)
+        self._on_saved()
+        self.destroy()

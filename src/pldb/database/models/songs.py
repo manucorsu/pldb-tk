@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, Literal
 from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from ...utils.fmt import format_split_duration
+from ...utils.maths import split_duration
 from ..base import Base
 from .playlist_song import PlaylistSong
 from .song_artists import SongArtist
@@ -65,3 +67,13 @@ class Song(Base):
         if self.url:
             return webbrowser.open(self.url)
         return False
+
+    def get_formatted_duration(self) -> str:
+        mm, ss = split_duration(self.duration, "mm:ss")
+        return format_split_duration(0, mm, ss)
+
+    def get_display_position(self) -> str:
+        """
+        Returns the display position of the song in the album.
+        """
+        return f"{self.disc_number}.{self.track_number}"

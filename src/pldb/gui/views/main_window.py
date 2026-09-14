@@ -5,6 +5,7 @@ from ...database.engine import make_session
 from ...database.repositories.config import get_config_or_create
 from ...lang import Language
 from ..dialogs.language_select import LanguageSelectDialog
+from .albums import AlbumsView
 from .artists import ArtistsView
 from .playlists import PlaylistsView
 
@@ -71,6 +72,8 @@ class MainWindow(tk.Tk):
                 command=(
                     self._show_artists
                     if option == "menu_manage_artists"
+                    else self._show_albums
+                    if option == "menu_manage_albums"
                     else self._show_playlists
                     if option == "menu_manage_playlists"
                     else self._open_chlang
@@ -91,6 +94,14 @@ class MainWindow(tk.Tk):
         for child in self.winfo_children():
             child.destroy()
         ArtistsView(self, self._language, self._setup).pack(
+            fill=tk.BOTH,
+            expand=True,
+        )
+
+    def _show_albums(self) -> None:
+        for child in self.winfo_children():
+            child.destroy()
+        AlbumsView(self, self._language, self._setup).pack(
             fill=tk.BOTH,
             expand=True,
         )

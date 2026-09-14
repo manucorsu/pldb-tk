@@ -1,7 +1,7 @@
 # pyright: reportImportCycles=false
 
 import webbrowser
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, override
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -12,6 +12,8 @@ from ..base import Base
 if TYPE_CHECKING:
     from .artists import Artist
     from .songs import Song
+
+from ...utils.maths import split_duration
 
 
 class Album(Base):
@@ -57,3 +59,28 @@ class Album(Base):
         if self.url:
             return webbrowser.open(self.url)
         return False
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.main_artist} - {self.title} ({self.year})"
+
+    def get_duration(self) -> int:
+        """
+        Returns the sum of all song durations in seconds.
+        """
+        return sum(s.duration for s in self.songs)
+
+    def get_formatted_duration(self, language: Language) -> str:
+        hh, mm, ss = split_duration(self.get_duration(), mode="hh:mm:ss")
+        out = ""
+        if hh > 0:
+            out += f"{hh} {language.get_phrase('hs')}"
+            if mm > 0 or ss > 0:
+                out += ", "
+        if mm > 0:
+            out += f"{mm} {language.get_phrase('min')}"
+            if ss > 0:
+                out += ", "
+        if ss > 0:
+            out += f"{ss} {language.get_phrase('s')}"
+        return out

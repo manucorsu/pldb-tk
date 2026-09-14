@@ -13,7 +13,6 @@ dependencies = [
     "sqlalchemy>=2.0.52",
     "alembic>=1.19.2",
     "platformdirs>=4.11.8",
-    "winsdk; sys_platform == 'win32'",
 ]
 
 [project.scripts]

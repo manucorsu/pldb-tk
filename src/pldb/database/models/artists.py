@@ -1,6 +1,6 @@
 # pyright: reportImportCycles=false
 import webbrowser
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, override
 
 from sqlalchemy import CheckConstraint, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -46,3 +46,7 @@ class Artist(Base):
         if self.url:
             return webbrowser.open(self.url)
         return False
+
+    @override
+    def __str__(self) -> str:
+        return self.name

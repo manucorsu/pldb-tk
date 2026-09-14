@@ -79,18 +79,20 @@ class PlaylistsView(ttk.Frame):
         songs_frame.columnconfigure(0, weight=1)
         self._song_list = ttk.Treeview(
             songs_frame,
-            columns=("position", "title", "album"),
+            columns=("position", "title", "artists", "album"),
             show="headings",
             selectmode="browse",
         )
         for column, key in (
             ("position", "playlist_position"),
             ("title", "song_title"),
+            ("artists", "song_artists"),
             ("album", "album_title"),
         ):
             self._song_list.heading(column, text=self._language.get_phrase(key))
         self._song_list.column("position", width=55, stretch=False, anchor="center")
         self._song_list.column("title", minwidth=180, stretch=True)
+        self._song_list.column("artists", minwidth=150, stretch=True)
         self._song_list.column("album", minwidth=150, stretch=True)
         self._song_list.grid(row=0, column=0, sticky="nsew")
         buttons = ttk.Frame(songs_frame)
@@ -146,7 +148,15 @@ class PlaylistsView(ttk.Frame):
                     "",
                     tk.END,
                     iid=str(link.id),
-                    values=(link.position, link.song.title, link.song.album.title),
+                    values=(
+                        link.position,
+                        link.song.title,
+                        ", ".join(
+                            artist_link.artist.name
+                            for artist_link in link.song.artist_links
+                        ),
+                        link.song.album.title,
+                    ),
                 )
 
     def _add_playlist(self) -> None:
