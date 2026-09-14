@@ -63,7 +63,7 @@ class ArtistAddDialog(tk.Toplevel):
 
         ttk.Label(
             self,
-            text=self._language.get_phrase("artist_name"),
+            text=self._language.get_phrase("name"),
         ).grid(row=0, column=0, padx=(12, 6), pady=(12, 6), sticky="w")
         name_entry = ttk.Entry(self, textvariable=self._artist_name, width=32)
         name_entry.grid(row=0, column=1, padx=(6, 12), pady=(12, 6), sticky="ew")
@@ -222,7 +222,7 @@ class ArtistAddDialog(tk.Toplevel):
         if not name:
             messagebox.showwarning(
                 self._language.get_phrase("artist_add_title"),
-                self._language.get_phrase("artist_invalid_name"),
+                self._language.get_phrase("name"),
                 parent=self,
             )
             return

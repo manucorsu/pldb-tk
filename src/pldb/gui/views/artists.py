@@ -70,12 +70,12 @@ class ArtistsView(ttk.Frame):
         )
         self._table.heading(
             "name",
-            text=self._language.get_phrase("artist_name"),
+            text=self._language.get_phrase("name"),
             command=lambda: self._sort_table("name"),
         )
         self._table.heading(
             "country",
-            text=self._language.get_phrase("artist_country"),
+            text=self._language.get_phrase("country"),
             command=lambda: self._sort_table("country"),
         )
         self._table.column("name", minwidth=160, stretch=True)

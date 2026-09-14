@@ -1,0 +1,221 @@
+import tkinter as tk
+from collections.abc import Callable
+from tkinter import ttk
+from typing import cast
+
+from ...database.engine import make_session
+from ...database.models import Playlist
+from ...database.repositories.playlists import (
+    add_song,
+    get_all_playlists,
+    get_all_songs,
+    get_playlist,
+    move_song,
+    remove_song,
+)
+from ...lang import Language
+from ..dialogs.playlist_edit import PlaylistEditDialog
+
+
+class PlaylistsView(ttk.Frame):
+    _language: Language
+    _playlist_list: ttk.Treeview
+    _song_list: ttk.Treeview
+    _selected_playlist_id: int | None
+
+    def __init__(
+        self, parent: tk.Misc, language: Language, on_back: Callable[[], None]
+    ) -> None:
+        super().__init__(parent, padding=20)
+        self._language = language
+        self._selected_playlist_id = None
+        self._build(on_back)
+
+    def _build(self, on_back: Callable[[], None]) -> None:
+        self.columnconfigure(0, weight=1)
+        self.columnconfigure(1, weight=3)
+        self.rowconfigure(1, weight=1)
+        header = ttk.Frame(self)
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        header.columnconfigure(1, weight=1)
+        ttk.Button(
+            header, text=self._language.get_phrase("menu_back"), command=on_back
+        ).grid(row=0, column=0, padx=(0, 12))
+        ttk.Label(
+            header,
+            text=self._language.get_phrase("playlists_title"),
+            font=("System", 16, "bold"),
+        ).grid(row=0, column=1)
+        ttk.Button(
+            header,
+            text=self._language.get_phrase("playlist_add"),
+            command=self._add_playlist,
+        ).grid(row=0, column=2, padx=(12, 0))
+
+        playlist_frame = ttk.LabelFrame(
+            self, text=self._language.get_phrase("playlists_title")
+        )
+        playlist_frame.grid(row=1, column=0, sticky="nsew", padx=(0, 8))
+        playlist_frame.rowconfigure(0, weight=1)
+        playlist_frame.columnconfigure(0, weight=1)
+        self._playlist_list = ttk.Treeview(
+            playlist_frame, columns=("name",), show="headings", selectmode="browse"
+        )
+        self._playlist_list.heading("name", text=self._language.get_phrase("name"))
+        self._playlist_list.column("name", minwidth=150, stretch=True)
+        self._playlist_list.grid(row=0, column=0, sticky="nsew")
+        self._playlist_list.bind("<<TreeviewSelect>>", self._select_playlist)
+        ttk.Button(
+            playlist_frame,
+            text=self._language.get_phrase("playlist_edit"),
+            command=self._edit_playlist,
+        ).grid(row=1, column=0, pady=8)
+
+        songs_frame = ttk.LabelFrame(
+            self, text=self._language.get_phrase("playlist_songs")
+        )
+        songs_frame.grid(row=1, column=1, sticky="nsew")
+        songs_frame.rowconfigure(0, weight=1)
+        songs_frame.columnconfigure(0, weight=1)
+        self._song_list = ttk.Treeview(
+            songs_frame,
+            columns=("position", "title", "album"),
+            show="headings",
+            selectmode="browse",
+        )
+        for column, key in (
+            ("position", "playlist_position"),
+            ("title", "song_title"),
+            ("album", "album_title"),
+        ):
+            self._song_list.heading(column, text=self._language.get_phrase(key))
+        self._song_list.column("position", width=55, stretch=False, anchor="center")
+        self._song_list.column("title", minwidth=180, stretch=True)
+        self._song_list.column("album", minwidth=150, stretch=True)
+        self._song_list.grid(row=0, column=0, sticky="nsew")
+        buttons = ttk.Frame(songs_frame)
+        buttons.grid(row=1, column=0, pady=8)
+        for key, command in (
+            ("playlist_add_song", self._add_song),
+            ("playlist_remove_song", self._remove_song),
+            ("playlist_move_up", lambda: self._move_song(-1)),
+            ("playlist_move_down", lambda: self._move_song(1)),
+        ):
+            ttk.Button(
+                buttons,
+                text=self._language.get_phrase(key),
+                command=command,
+            ).pack(side=tk.LEFT, padx=3)
+        self._refresh_playlists()
+
+    def _refresh_playlists(self) -> None:
+        selected = self._selected_playlist_id
+        for item in self._playlist_list.get_children():
+            self._playlist_list.delete(item)
+        with make_session() as session:
+            playlists = get_all_playlists(session)
+        for playlist in playlists:
+            self._playlist_list.insert(
+                "", tk.END, iid=str(playlist.id), values=(playlist.title,)
+            )
+        if selected is not None and self._playlist_list.exists(str(selected)):
+            self._playlist_list.selection_set(str(selected))
+        elif playlists:
+            self._playlist_list.selection_set(str(playlists[0].id))
+        else:
+            self._selected_playlist_id = None
+            self._refresh_songs()
+
+    def _select_playlist(self, _: tk.Event) -> None:
+        selection = self._playlist_list.selection()
+        self._selected_playlist_id = int(selection[0]) if selection else None
+        self._refresh_songs()
+
+    def _refresh_songs(self) -> None:
+        for item in self._song_list.get_children():
+            self._song_list.delete(item)
+        if self._selected_playlist_id is None:
+            return
+        playlist_id = self._selected_playlist_id
+        with make_session() as session:
+            playlist = get_playlist(session, playlist_id)
+            if playlist is None:
+                return
+            for link in playlist.song_links:
+                self._song_list.insert(
+                    "",
+                    tk.END,
+                    iid=str(link.id),
+                    values=(link.position, link.song.title, link.song.album.title),
+                )
+
+    def _add_playlist(self) -> None:
+        PlaylistEditDialog(
+            cast(tk.Tk, self.winfo_toplevel()),
+            self._language,
+            self._refresh_playlists,
+        )
+
+    def _edit_playlist(self) -> None:
+        if self._selected_playlist_id is None:
+            return
+        with make_session() as session:
+            playlist = session.get(Playlist, self._selected_playlist_id)
+        if playlist is not None:
+            PlaylistEditDialog(
+                cast(tk.Tk, self.winfo_toplevel()),
+                self._language,
+                self._refresh_playlists,
+                playlist,
+            )
+
+    def _add_song(self) -> None:
+        if self._selected_playlist_id is None:
+            return
+        playlist_id = self._selected_playlist_id
+        with make_session() as session:
+            playlist = get_playlist(session, playlist_id)
+            songs = get_all_songs(session)
+        existing: set[int] = (
+            {link.song_id for link in playlist.song_links} if playlist else set()
+        )
+        choices = [song for song in songs if song.id not in existing]
+        dialog = tk.Toplevel(self)
+        dialog.title(self._language.get_phrase("playlist_add_song"))
+        dialog.transient(self.winfo_toplevel())
+        listbox = tk.Listbox(dialog, width=55, height=15, exportselection=False)
+        listbox.pack(padx=12, pady=12)
+        for song in choices:
+            listbox.insert(tk.END, f"{song.title} - {song.album.title}")
+
+        def save() -> None:
+            selection = cast(tuple[int, ...], listbox.curselection())  # pyright: ignore[reportUnknownMemberType]
+            if selection:
+                with make_session() as session:
+                    add_song(session, playlist_id, choices[selection[0]].id)
+                dialog.destroy()
+                self._refresh_songs()
+
+        ttk.Button(
+            dialog,
+            text=self._language.get_phrase("playlist_add_song"),
+            command=save,
+        ).pack(pady=(0, 12))
+        dialog.grab_set()
+
+    def _remove_song(self) -> None:
+        selection = self._song_list.selection()
+        if not selection:
+            return
+        with make_session() as session:
+            remove_song(session, int(selection[0]))
+        self._refresh_songs()
+
+    def _move_song(self, offset: int) -> None:
+        selection = self._song_list.selection()
+        if not selection or self._selected_playlist_id is None:
+            return
+        with make_session() as session:
+            move_song(session, self._selected_playlist_id, int(selection[0]), offset)
+        self._refresh_songs()
+        self._song_list.selection_set(selection[0])

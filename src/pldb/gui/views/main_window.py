@@ -6,6 +6,7 @@ from ...database.repositories.config import get_config_or_create
 from ...lang import Language
 from ..dialogs.language_select import LanguageSelectDialog
 from .artists import ArtistsView
+from .playlists import PlaylistsView
 
 
 class MainWindow(tk.Tk):
@@ -70,6 +71,8 @@ class MainWindow(tk.Tk):
                 command=(
                     self._show_artists
                     if option == "menu_manage_artists"
+                    else self._show_playlists
+                    if option == "menu_manage_playlists"
                     else self._open_chlang
                     if option == "menu_settings"
                     else lambda: None
@@ -88,6 +91,14 @@ class MainWindow(tk.Tk):
         for child in self.winfo_children():
             child.destroy()
         ArtistsView(self, self._language, self._setup).pack(
+            fill=tk.BOTH,
+            expand=True,
+        )
+
+    def _show_playlists(self) -> None:
+        for child in self.winfo_children():
+            child.destroy()
+        PlaylistsView(self, self._language, self._setup).pack(
             fill=tk.BOTH,
             expand=True,
         )
