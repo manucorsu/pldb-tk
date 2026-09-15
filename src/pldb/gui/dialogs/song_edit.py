@@ -4,8 +4,9 @@ from tkinter import messagebox, ttk
 from typing import cast
 
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-from ...database.engine import make_session
+from ...database.engine import engine
 from ...database.models import Album, Artist, Playlist, Song, SongArtist, Tag
 from ...database.repositories.albums import (
     create_song,
@@ -119,7 +120,7 @@ class SongEditDialog(tk.Toplevel):
             row=next_row, column=1, padx=(6, 12), pady=6, sticky="ew"
         )
         next_row += 1
-        with make_session() as session:
+        with Session(engine) as session:
             artists = get_all_artists(session)
             tags = list(session.query(Tag).all())
             selected_artist_ids: set[int]
@@ -175,7 +176,7 @@ class SongEditDialog(tk.Toplevel):
         )
         next_row += 2
         if self._song is None:
-            with make_session() as session:
+            with Session(engine) as session:
                 self._playlists = get_all_playlists(session)
             if self._playlists:
                 playlist_frame = ttk.LabelFrame(
@@ -390,7 +391,7 @@ class SongEditDialog(tk.Toplevel):
             return
         duration = minutes * 60 + seconds
         try:
-            with make_session() as session:
+            with Session(engine) as session:
                 song_id: int
                 if self._song is None:
                     song = create_song(
@@ -440,7 +441,7 @@ class SongEditDialog(tk.Toplevel):
             parent=self,
         ):
             return
-        with make_session() as session:
+        with Session(engine) as session:
             delete_song(session, self._song.id)
         self._on_saved()
         self.destroy()

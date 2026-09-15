@@ -3,7 +3,9 @@ from collections.abc import Callable
 from tkinter import messagebox, ttk
 from typing import cast
 
-from ...database.engine import make_session
+from sqlalchemy.orm import Session
+
+from ...database.engine import engine
 from ...database.models import Tag
 from ...database.repositories.tags import (
     create_tag,
@@ -71,7 +73,7 @@ class TagEditDialog(tk.Toplevel):
             invalid_name = self._language.get_phrase("invalid_name")
             messagebox.showwarning(invalid_name, invalid_name, parent=self)
             return
-        with make_session() as session:
+        with Session(engine) as session:
             if tag_name_exists(session, name, self._tag.id if self._tag else None):
                 duplicate = self._language.get_phrase("tagmenu_duplicate")
                 messagebox.showwarning(duplicate, duplicate, parent=self)
@@ -150,7 +152,7 @@ class TagsDialog(tk.Toplevel):
         self._refresh()
 
     def _refresh(self) -> None:
-        with make_session() as session:
+        with Session(engine) as session:
             self._tags = get_all_tags(session)
         builtin_names = self._language.get_all_builtin_tags()
         translated_builtin_names = dict(
@@ -204,6 +206,6 @@ class TagsDialog(tk.Toplevel):
             parent=self,
         ):
             return
-        with make_session() as session:
+        with Session(engine) as session:
             delete_tag(session, tag.id)
         self._refresh()

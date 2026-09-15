@@ -3,9 +3,11 @@ from collections.abc import Callable
 from tkinter import ttk
 from typing import cast
 
+from sqlalchemy.orm import Session
+
 from pldb.utils.fonts import get_system_font
 
-from ...database.engine import make_session
+from ...database.engine import engine
 from ...database.models import Artist
 from ...database.repositories.artists import get_all_artists
 from ...lang import Language
@@ -99,7 +101,7 @@ class ArtistsView(ttk.Frame):
         for item in self._table.get_children():
             self._table.delete(item)
 
-        with make_session() as session:
+        with Session(engine) as session:
             artists = get_all_artists(session)
 
         for artist in artists:
@@ -140,7 +142,7 @@ class ArtistsView(ttk.Frame):
         if not selection:
             return
         artist_id = int(selection[0])
-        with make_session() as session:
+        with Session(engine) as session:
             artist = session.get(Artist, artist_id)
         if artist is not None:
             ArtistAddDialog(

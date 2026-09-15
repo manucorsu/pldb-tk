@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from pldb.database.models import *
 from alembic import context
 from pldb.database.base import Base
-from pldb.database.engine import _engine
+from pldb.database.engine import engine
 
 config = context.config
 
@@ -35,7 +35,7 @@ target_metadata = Base.metadata
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
     context.configure(
-        url=str(_engine.url),
+        url=str(engine.url),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -47,7 +47,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
-    with _engine.connect() as connection:
+    with engine.connect() as connection:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,

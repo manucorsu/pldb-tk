@@ -3,9 +3,11 @@ from collections.abc import Callable
 from tkinter import ttk
 from typing import cast
 
+from sqlalchemy.orm import Session
+
 from pldb.utils.fonts import get_system_font
 
-from ...database.engine import make_session
+from ...database.engine import engine
 from ...database.models import Playlist
 from ...database.repositories.playlists import (
     add_song,
@@ -116,7 +118,7 @@ class PlaylistsView(ttk.Frame):
         selected = self._selected_playlist_id
         for item in self._playlist_list.get_children():
             self._playlist_list.delete(item)
-        with make_session() as session:
+        with Session(engine) as session:
             playlists = get_all_playlists(session)
         for playlist in playlists:
             self._playlist_list.insert(
@@ -141,7 +143,7 @@ class PlaylistsView(ttk.Frame):
         if self._selected_playlist_id is None:
             return
         playlist_id = self._selected_playlist_id
-        with make_session() as session:
+        with Session(engine) as session:
             playlist = get_playlist(session, playlist_id)
             if playlist is None:
                 return
@@ -173,7 +175,7 @@ class PlaylistsView(ttk.Frame):
     def _edit_playlist(self) -> None:
         if self._selected_playlist_id is None:
             return
-        with make_session() as session:
+        with Session(engine) as session:
             playlist = session.get(Playlist, self._selected_playlist_id)
         if playlist is not None:
             PlaylistEditDialog(
@@ -187,7 +189,7 @@ class PlaylistsView(ttk.Frame):
         if self._selected_playlist_id is None:
             return
         playlist_id = self._selected_playlist_id
-        with make_session() as session:
+        with Session(engine) as session:
             playlist = get_playlist(session, playlist_id)
             songs = get_all_songs(session)
         existing: set[int] = (
@@ -205,7 +207,7 @@ class PlaylistsView(ttk.Frame):
         def save() -> None:
             selection = cast(tuple[int, ...], listbox.curselection())  # pyright: ignore[reportUnknownMemberType]
             if selection:
-                with make_session() as session:
+                with Session(engine) as session:
                     add_song(session, playlist_id, choices[selection[0]].id)
                 dialog.destroy()
                 self._refresh_songs()
@@ -221,7 +223,7 @@ class PlaylistsView(ttk.Frame):
         selection = self._song_list.selection()
         if not selection:
             return
-        with make_session() as session:
+        with Session(engine) as session:
             remove_song(session, int(selection[0]))
         self._refresh_songs()
 
@@ -229,7 +231,7 @@ class PlaylistsView(ttk.Frame):
         selection = self._song_list.selection()
         if not selection or self._selected_playlist_id is None:
             return
-        with make_session() as session:
+        with Session(engine) as session:
             move_song(session, self._selected_playlist_id, int(selection[0]), offset)
         self._refresh_songs()
         self._song_list.selection_set(selection[0])

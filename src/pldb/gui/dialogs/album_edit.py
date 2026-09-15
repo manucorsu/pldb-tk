@@ -4,8 +4,9 @@ from tkinter import filedialog, messagebox, ttk
 
 import platformdirs
 from PIL import Image, ImageTk
+from sqlalchemy.orm import Session
 
-from ...database.engine import make_session
+from ...database.engine import engine
 from ...database.models import Album, Artist
 from ...database.repositories.albums import create_album, delete_album, update_album
 from ...database.repositories.artists import get_all_artists
@@ -62,7 +63,7 @@ class AlbumEditDialog(tk.Toplevel):
         self.grab_set()
 
     def _build(self) -> None:
-        with make_session() as session:
+        with Session(engine) as session:
             self._artists = get_all_artists(session)
         self._artist_by_name = {artist.name: artist for artist in self._artists}
         fields = (
@@ -199,7 +200,7 @@ class AlbumEditDialog(tk.Toplevel):
             self._picture_path.get().strip() or None,
             none_if_empty(self._url.get().strip()),
         )
-        with make_session() as session:
+        with Session(engine) as session:
             if self._album is None:
                 create_album(session, *values)
             else:
@@ -214,7 +215,7 @@ class AlbumEditDialog(tk.Toplevel):
             parent=self,
         ):
             return
-        with make_session() as session:
+        with Session(engine) as session:
             delete_album(session, self._album.id)
         self._on_saved()
         self.destroy()

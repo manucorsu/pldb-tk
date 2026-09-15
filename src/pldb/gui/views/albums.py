@@ -4,10 +4,11 @@ from tkinter import ttk
 from typing import cast
 
 from PIL import Image, ImageTk
+from sqlalchemy.orm import Session
 
 from pldb.utils.fonts import get_system_font
 
-from ...database.engine import make_session
+from ...database.engine import engine
 from ...database.models import Song
 from ...database.repositories.albums import get_album, get_all_albums
 from ...lang import Language
@@ -141,7 +142,7 @@ class AlbumsView(ttk.Frame):
         selected = self._selected_album_id
         for item in self._album_list.get_children():
             self._album_list.delete(item)
-        with make_session() as session:
+        with Session(engine) as session:
             albums = get_all_albums(session)
         for album in albums:
             self._album_list.insert(
@@ -192,7 +193,7 @@ class AlbumsView(ttk.Frame):
             self._metadata.configure(text="")
             self._cover_label.configure(image="")
             return
-        with make_session() as session:
+        with Session(engine) as session:
             album = get_album(session, self._selected_album_id)
         if album is None:
             return
@@ -244,7 +245,7 @@ class AlbumsView(ttk.Frame):
     def _edit_album(self) -> None:
         if self._selected_album_id is None:
             return
-        with make_session() as session:
+        with Session(engine) as session:
             album = get_album(session, self._selected_album_id)
         if album is not None:
             AlbumEditDialog(
@@ -267,7 +268,7 @@ class AlbumsView(ttk.Frame):
         selection = self._song_list.selection()
         if not selection or self._selected_album_id is None:
             return
-        with make_session() as session:
+        with Session(engine) as session:
             song = session.get(Song, int(selection[0]))
         if song is not None:
             SongEditDialog(

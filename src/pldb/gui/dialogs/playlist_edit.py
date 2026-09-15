@@ -2,7 +2,9 @@ import tkinter as tk
 from collections.abc import Callable
 from tkinter import messagebox, ttk
 
-from ...database.engine import make_session
+from sqlalchemy.orm import Session
+
+from ...database.engine import engine
 from ...database.models import Playlist
 from ...database.repositories.playlists import (
     create_playlist,
@@ -89,7 +91,7 @@ class PlaylistEditDialog(tk.Toplevel):
                 parent=self,
             )
             return
-        with make_session() as session:
+        with Session(engine) as session:
             if self._playlist is None:
                 create_playlist(session, title, self._description.get().strip())
             else:
@@ -109,7 +111,7 @@ class PlaylistEditDialog(tk.Toplevel):
             parent=self,
         ):
             return
-        with make_session() as session:
+        with Session(engine) as session:
             delete_playlist(session, self._playlist.id)
         self._on_saved()
         self.destroy()

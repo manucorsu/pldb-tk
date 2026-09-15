@@ -4,8 +4,9 @@ from tkinter import filedialog, messagebox, ttk
 
 import platformdirs
 from PIL import Image, ImageTk
+from sqlalchemy.orm import Session
 
-from ...database.engine import make_session
+from ...database.engine import engine
 from ...database.models import Artist
 from ...database.repositories.artists import (
     artist_name_exists,
@@ -169,7 +170,7 @@ class ArtistAddDialog(tk.Toplevel):
         ):
             return
 
-        with make_session() as session:
+        with Session(engine) as session:
             delete_artist(session, self._artist.id)
         self._on_saved()
         self.destroy()
@@ -236,7 +237,7 @@ class ArtistAddDialog(tk.Toplevel):
             )
             return
 
-        with make_session() as session:
+        with Session(engine) as session:
             duplicate = artist_name_exists(
                 session,
                 name,

@@ -1,9 +1,11 @@
 import tkinter as tk
 from tkinter import ttk
 
+from sqlalchemy.orm import Session
+
 from pldb.utils.fonts import get_system_font
 
-from ...database.engine import make_session
+from ...database.engine import engine
 from ...database.repositories.config import get_config_or_create
 from ...lang import Language
 from ..dialogs.language_select import LanguageSelectDialog
@@ -24,7 +26,7 @@ class MainWindow(tk.Tk):
         self.version: str = version
 
         lang_code = None
-        with make_session() as session:
+        with Session(engine) as session:
             config, created_now = get_config_or_create(session)
             lang_code = config.lang_code
         self._language: Language = Language(code=lang_code)
@@ -138,7 +140,7 @@ class MainWindow(tk.Tk):
             lang_code (str): The code of the language to set.
         """
         self._language = Language(code=lang_code)
-        with make_session() as session:
+        with Session(engine) as session:
             config, _ = get_config_or_create(session)
             config.lang_code = lang_code
             session.commit()
