@@ -99,11 +99,35 @@ class Language:
         return cls(DEFAULT_LANGUAGE_CODE)
 
     @classmethod
-    def get_all_builtin_tags(cls) -> list[str]:
+    def get_all_builtin_tags(
+        cls, translating_instance: Language | None = None
+    ) -> list[str]:
         """
         Returns a list of all builtin tag lkeys.
+
+        If a translating_instance is provided, it will return the translated
+        keys instead (i.e. for "tag_punk", it will return "Punk"), in the
+        specified Language. If None is provided, it will return the lkeys
+        themselves (i.e. "tag_punk", not "Punk").
+
+        Args:
+            translating_instance (Language | None): The Language instance to use for
+                translating the keys. If None, the default Language will be used.
+
+        Returns:
+            list[str]: A list of all builtin tag lkeys.
         """
-        return [k for k, _ in cls.default()._ldict.items() if k.startswith("tag_")]
+        return [
+            translating_instance.get_phrase(key) if translating_instance else key
+            for key in cls.default()._ldict
+            if key.startswith("tag_")
+        ]
+
+    def get_all_builtin_tags_translated(self) -> list[str]:
+        """
+        Returns a list of all builtin tag lkeys, translated into this Language.
+        """
+        return self.__class__.get_all_builtin_tags(translating_instance=self)
 
     @property
     def code(self) -> str:

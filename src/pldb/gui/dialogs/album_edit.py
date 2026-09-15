@@ -66,7 +66,7 @@ class AlbumEditDialog(tk.Toplevel):
             self._artists = get_all_artists(session)
         self._artist_by_name = {artist.name: artist for artist in self._artists}
         fields = (
-            ("album_name", self._title),
+            ("name", self._title),
             ("album_year", self._year),
         )
         for row, (key, variable) in enumerate(fields):

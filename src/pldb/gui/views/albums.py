@@ -68,7 +68,7 @@ class AlbumsView(ttk.Frame):
         )
         self._album_list.heading(
             "title",
-            text=self._language.get_phrase("album_name"),
+            text=self._language.get_phrase("name"),
             command=lambda: self._sort_albums("title"),
         )
         self._album_list.heading(

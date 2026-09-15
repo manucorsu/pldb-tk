@@ -100,14 +100,14 @@ class SongEditDialog(tk.Toplevel):
         ttk.Entry(duration_frame, textvariable=self._minutes, width=8).pack(
             side=tk.LEFT
         )
-        ttk.Label(duration_frame, text=self._language.get_phrase("song_minutes")).pack(
+        ttk.Label(duration_frame, text=self._language.get_phrase("min")).pack(
             side=tk.LEFT, padx=(4, 8)
         )
         ttk.Label(duration_frame, text=":").pack(side=tk.LEFT, padx=4)
         ttk.Entry(duration_frame, textvariable=self._seconds, width=8).pack(
             side=tk.LEFT
         )
-        ttk.Label(duration_frame, text=self._language.get_phrase("song_seconds")).pack(
+        ttk.Label(duration_frame, text=self._language.get_phrase("s")).pack(
             side=tk.LEFT, padx=(4, 0)
         )
 
@@ -121,7 +121,7 @@ class SongEditDialog(tk.Toplevel):
         next_row += 1
         with make_session() as session:
             artists = get_all_artists(session)
-            tags = list(session.query(Tag).order_by(Tag.name).all())
+            tags = list(session.query(Tag).all())
             selected_artist_ids: set[int]
             if self._song is None:
                 album = session.get(Album, self._album_id)
@@ -142,7 +142,18 @@ class SongEditDialog(tk.Toplevel):
                 song = session.get(Song, self._song.id)
                 selected_tag_ids = {tag.id for tag in song.tags} if song else set()
         self._artists = artists
-        self._tags = tags
+        builtin_names = self._language.get_all_builtin_tags()
+        translated_builtin_names = dict(
+            zip(builtin_names, self._language.get_all_builtin_tags_translated())
+        )
+        self._tags = [
+            tag for tag in tags if not tag.builtin or tag.name in builtin_names
+        ]
+        self._tags.sort(
+            key=lambda tag: (
+                translated_builtin_names[tag.name] if tag.builtin else tag.name
+            ).casefold()
+        )
         self._artist_list = self._build_selector(
             next_row,
             "song_artists",
@@ -156,7 +167,7 @@ class SongEditDialog(tk.Toplevel):
             "song_tags",
             [
                 self._language.get_phrase(tag.name) if tag.builtin else tag.name
-                for tag in tags
+                for tag in self._tags
             ],
             selected_tag_ids,
             self._visible_tag_ids,

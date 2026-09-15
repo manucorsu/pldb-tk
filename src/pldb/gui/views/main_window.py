@@ -7,6 +7,7 @@ from ...database.engine import make_session
 from ...database.repositories.config import get_config_or_create
 from ...lang import Language
 from ..dialogs.language_select import LanguageSelectDialog
+from ..dialogs.tags import TagsDialog
 from .albums import AlbumsView
 from .artists import ArtistsView
 from .playlists import PlaylistsView
@@ -64,6 +65,7 @@ class MainWindow(tk.Tk):
             "menu_manage_artists",
             "menu_manage_albums",
             "menu_manage_playlists",
+            "menu_manage_tags",
             "menu_stats_graphs",
             "menu_settings",
         )
@@ -78,6 +80,8 @@ class MainWindow(tk.Tk):
                     if option == "menu_manage_albums"
                     else self._show_playlists
                     if option == "menu_manage_playlists"
+                    else self._show_tags
+                    if option == "menu_manage_tags"
                     else self._open_chlang
                     if option == "menu_settings"
                     else lambda: None
@@ -115,6 +119,9 @@ class MainWindow(tk.Tk):
             fill=tk.BOTH,
             expand=True,
         )
+
+    def _show_tags(self) -> None:
+        TagsDialog(self, self._language)
 
     @property
     def language(self) -> Language:
