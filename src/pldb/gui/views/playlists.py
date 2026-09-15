@@ -144,6 +144,9 @@ class PlaylistsView(ttk.Frame):
             if playlist is None:
                 return
             for link in playlist.song_links:
+                artist_links = sorted(
+                    link.song.artist_links, key=lambda artist_link: artist_link.position
+                )
                 self._song_list.insert(
                     "",
                     tk.END,
@@ -153,7 +156,7 @@ class PlaylistsView(ttk.Frame):
                         link.song.title,
                         ", ".join(
                             artist_link.artist.name
-                            for artist_link in link.song.artist_links
+                            for artist_link in artist_links
                         ),
                         link.song.album.title,
                     ),

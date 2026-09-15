@@ -334,6 +334,7 @@
     "show_current_song_metadata": "Show current song metadata",
     "song_add": "Add song",
     "song_add_title": "Add song",
+    "song_artist_order": "Selected order",
     "song_artists": "Artists",
     "song_delete": "Delete",
     "song_delete_title": "Delete song",

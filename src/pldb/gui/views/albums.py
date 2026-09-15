@@ -213,17 +213,23 @@ class AlbumsView(ttk.Frame):
                 pass
         self._cover_label.configure(image=self._cover_image or "")
         songs = sorted(
-            (song for song in album.songs), key=lambda song: song.get_display_position()
+            album.songs, key=lambda song: (song.disc_number, song.track_number)
         )
+        track_widths: dict[int, int] = {}
         for song in songs:
+            track_widths[song.disc_number] = max(
+                track_widths.get(song.disc_number, 0), len(str(song.track_number))
+            )
+        for song in songs:
+            artist_links = sorted(song.artist_links, key=lambda link: link.position)
             self._song_list.insert(
                 "",
                 tk.END,
                 iid=str(song.id),
                 values=(
-                    song.get_display_position(),
+                    f"{song.disc_number}.{song.track_number:0{track_widths[song.disc_number]}d}",
                     song.title,
-                    ", ".join(link.artist.name for link in song.artist_links),
+                    ", ".join(link.artist.name for link in artist_links),
                     song.get_formatted_duration(),
                 ),
             )

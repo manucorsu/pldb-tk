@@ -35,6 +35,8 @@ class SongEditDialog(tk.Toplevel):
     _visible_tag_ids: list[int]
     _artists: list[Artist]
     _tags: list[Tag]
+    _artist_selection_order: list[int]
+    _tag_selection_order: list[int]
     _playlist_variables: dict[int, tk.BooleanVar]
     _playlists: list[Playlist]
 
@@ -55,6 +57,8 @@ class SongEditDialog(tk.Toplevel):
         self._playlist_variables = {}
         self._visible_artist_ids = []
         self._visible_tag_ids = []
+        self._artist_selection_order = []
+        self._tag_selection_order = []
         self.title(
             language.get_phrase("song_update_title" if song else "song_add_title")
         )
@@ -122,14 +126,23 @@ class SongEditDialog(tk.Toplevel):
             if self._song is None:
                 album = session.get(Album, self._album_id)
                 selected_artist_ids = {album.main_artist_id} if album else set()
+                self._artist_selection_order = (
+                    [album.main_artist_id] if album else []
+                )
                 selected_tag_ids: set[int] = set()
             else:
-                selected_artist_ids = {
-                    link.artist_id
-                    for link in session.query(SongArtist)
+                selected_artist_links = (
+                    session.query(SongArtist)
                     .filter(SongArtist.song_id == self._song.id)
+                    .order_by(SongArtist.position)
                     .all()
+                )
+                selected_artist_ids = {
+                    link.artist_id for link in selected_artist_links
                 }
+                self._artist_selection_order = [
+                    link.artist_id for link in selected_artist_links
+                ]
                 song = session.get(Song, self._song.id)
                 selected_tag_ids = {tag.id for tag in song.tags} if song else set()
         self._artists = artists
@@ -140,6 +153,7 @@ class SongEditDialog(tk.Toplevel):
             [artist.name for artist in artists],
             selected_artist_ids,
             self._visible_artist_ids,
+            self._artist_selection_order,
         )
         self._tag_list = self._build_selector(
             next_row + 1,
@@ -150,6 +164,7 @@ class SongEditDialog(tk.Toplevel):
             ],
             selected_tag_ids,
             self._visible_tag_ids,
+            self._tag_selection_order,
         )
         next_row += 2
         if self._song is None:
@@ -201,6 +216,7 @@ class SongEditDialog(tk.Toplevel):
         values: list[str],
         selected_ids: set[int],
         visible_ids: list[int],
+        selection_order: list[int],
     ) -> tk.Listbox:
         ttk.Label(self, text=self._language.get_phrase(label_key)).grid(
             row=row, column=0, padx=(12, 6), pady=6, sticky="nw"
@@ -209,6 +225,23 @@ class SongEditDialog(tk.Toplevel):
         frame.grid(row=row, column=1, padx=(6, 12), pady=6, sticky="ew")
         search = tk.StringVar()
         ttk.Entry(frame, textvariable=search, width=28).pack(fill="x")
+        item_ids = (
+            [artist.id for artist in self._artists]
+            if label_key == "song_artists"
+            else [tag.id for tag in self._tags]
+        )
+        order_label = (
+            ttk.Label(
+                frame,
+                anchor="w",
+                justify="left",
+                wraplength=280,
+            )
+            if label_key == "song_artists"
+            else None
+        )
+        if order_label is not None:
+            order_label.pack(fill="x", pady=(4, 0))
         listbox = tk.Listbox(
             frame, selectmode=tk.MULTIPLE, height=5, exportselection=False
         )
@@ -220,8 +253,57 @@ class SongEditDialog(tk.Toplevel):
         )
         scrollbar.pack(side=tk.RIGHT, fill="y", pady=(4, 0))
         listbox.configure(yscrollcommand=scrollbar.set)
+        refreshing = False
+
+        def update_order_label() -> None:
+            if order_label is not None:
+                names = [
+                    values[item_ids.index(item_id)] for item_id in selection_order
+                ]
+                ordered_names = ", ".join(
+                    f"{index}. {name}" for index, name in enumerate(names, 1)
+                )
+                order_label.configure(
+                    text=(
+                        f"{self._language.get_phrase('song_artist_order')}: "
+                        f"{ordered_names or '-'}"
+                    )
+                )
+
+        def remember_selection_order(event: tk.Event) -> None:
+            if refreshing:
+                return
+            nearest = cast(Callable[[int], int], listbox.nearest)
+            selection_includes = cast(
+                Callable[[int], bool], listbox.selection_includes
+            )
+            clicked_index = nearest(event.y)
+
+            def record_click() -> None:
+                if refreshing or clicked_index >= len(visible_ids):
+                    return
+                clicked_id = visible_ids[clicked_index]
+                selected = selection_includes(clicked_index)
+                if selected and clicked_id not in selection_order:
+                    selection_order.append(clicked_id)
+                elif not selected and clicked_id in selection_order:
+                    selection_order.remove(clicked_id)
+                selected_ids.difference_update(visible_ids)
+                selected_ids.update(
+                    visible_ids[index]
+                    for index in cast(
+                        tuple[int, ...],
+                        listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
+                    )
+                )
+                update_order_label()
+
+            listbox.after_idle(record_click)
+
+        listbox.bind("<ButtonRelease-1>", remember_selection_order)
 
         def refresh(*_: object) -> None:
+            nonlocal refreshing
             query = search.get().casefold()
             current_selection = set(
                 cast(
@@ -233,19 +315,27 @@ class SongEditDialog(tk.Toplevel):
                 visible_ids[index] for index in range(len(visible_ids))
             )
             selected_ids.update(visible_ids[index] for index in current_selection)
-            listbox.delete(0, tk.END)
-            visible_ids.clear()
-            item_ids = (
-                [artist.id for artist in self._artists]
-                if label_key == "song_artists"
-                else [tag.id for tag in self._tags]
+            selection_order[:] = [
+                item_id for item_id in selection_order if item_id in selected_ids
+            ]
+            selection_order.extend(
+                item_id
+                for item_id in (visible_ids[index] for index in current_selection)
+                if item_id not in selection_order
             )
-            for item_id, value in zip(item_ids, values):
-                if query in value.casefold():
-                    visible_ids.append(item_id)
-                    listbox.insert(tk.END, value)
-                    if item_id in selected_ids:
-                        listbox.selection_set(tk.END)
+            refreshing = True
+            try:
+                listbox.delete(0, tk.END)
+                visible_ids.clear()
+                for item_id, value in zip(item_ids, values):
+                    if query in value.casefold():
+                        visible_ids.append(item_id)
+                        listbox.insert(tk.END, value)
+                        if item_id in selected_ids:
+                            listbox.selection_set(tk.END)
+            finally:
+                refreshing = False
+                update_order_label()
 
         search.trace_add("write", refresh)
         refresh()
@@ -256,7 +346,21 @@ class SongEditDialog(tk.Toplevel):
             tuple[int, ...],
             listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
         )
-        return [visible_ids[index] for index in selection]
+        selected_ids = {visible_ids[index] for index in selection}
+        selection_order = (
+            self._artist_selection_order
+            if listbox is self._artist_list
+            else self._tag_selection_order
+        )
+        selection_order[:] = [
+            item_id for item_id in selection_order if item_id in selected_ids
+        ]
+        selection_order.extend(
+            item_id
+            for item_id in (visible_ids[index] for index in selection)
+            if item_id not in selection_order
+        )
+        return selection_order.copy()
 
     def _save(self) -> None:
         title = self._title.get().strip()
