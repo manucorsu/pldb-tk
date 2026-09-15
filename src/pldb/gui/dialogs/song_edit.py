@@ -3,6 +3,8 @@ from collections.abc import Callable
 from tkinter import messagebox, ttk
 from typing import cast
 
+from sqlalchemy.exc import IntegrityError
+
 from ...database.engine import make_session
 from ...database.models import Album, Artist, Playlist, Song, SongArtist, Tag
 from ...database.repositories.albums import (
@@ -280,39 +282,47 @@ class SongEditDialog(tk.Toplevel):
             )
             return
         duration = minutes * 60 + seconds
-        with make_session() as session:
-            song_id: int
-            if self._song is None:
-                song = create_song(
+        try:
+            with make_session() as session:
+                song_id: int
+                if self._song is None:
+                    song = create_song(
+                        session,
+                        self._album_id,
+                        title,
+                        duration,
+                        self._note.get().strip() or None,
+                        disc_number,
+                        track_number,
+                    )
+                    song_id = song.id
+                    for playlist_id, variable in self._playlist_variables.items():
+                        if variable.get():
+                            add_song(session, playlist_id, song.id)
+                else:
+                    song_id = self._song.id
+                    update_song(
+                        session,
+                        self._song.id,
+                        title,
+                        duration,
+                        self._note.get().strip() or None,
+                        disc_number,
+                        track_number,
+                    )
+                update_song_artists_and_tags(
                     session,
-                    self._album_id,
-                    title,
-                    duration,
-                    self._note.get().strip() or None,
-                    disc_number,
-                    track_number,
+                    song_id,
+                    self._selected_ids(self._artist_list, self._visible_artist_ids),
+                    self._selected_ids(self._tag_list, self._visible_tag_ids),
                 )
-                song_id = song.id
-                for playlist_id, variable in self._playlist_variables.items():
-                    if variable.get():
-                        add_song(session, playlist_id, song.id)
-            else:
-                song_id = self._song.id
-                update_song(
-                    session,
-                    self._song.id,
-                    title,
-                    duration,
-                    self._note.get().strip() or None,
-                    disc_number,
-                    track_number,
-                )
-            update_song_artists_and_tags(
-                session,
-                song_id,
-                self._selected_ids(self._artist_list, self._visible_artist_ids),
-                self._selected_ids(self._tag_list, self._visible_tag_ids),
+        except IntegrityError:
+            messagebox.showerror(
+                self._language.get_phrase("song_duplicate_position_title"),
+                self._language.get_phrase("song_duplicate_position"),
+                parent=self,
             )
+            return
         self._on_saved()
         self.destroy()
 

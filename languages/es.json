@@ -339,6 +339,8 @@
     "song_delete_title": "Eliminar canción",
     "song_delete_warning": "Esto eliminará permanentemente la canción. ¿Continuar?",
     "song_disc_number": "Disco",
+    "song_duplicate_position": "Ya existe una canción en esta posición de disco y pista.",
+    "song_duplicate_position_title": "Posición de canción duplicada",
     "song_invalid_title": "Canción no válida",
     "song_invalid_values": "Introduce un título, una duración no negativa y un número de pista positivo.",
     "song_minutes": "min",

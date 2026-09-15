@@ -339,6 +339,8 @@
     "song_delete_title": "Delete song",
     "song_delete_warning": "This will permanently delete the song. Continue?",
     "song_disc_number": "Disc",
+    "song_duplicate_position": "A song already exists at this disc and track position.",
+    "song_duplicate_position_title": "Duplicate song position",
     "song_invalid_title": "Invalid song",
     "song_invalid_values": "Enter a title, a non-negative duration, and a positive track number.",
     "song_minutes": "min",
