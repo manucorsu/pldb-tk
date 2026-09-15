@@ -3,6 +3,8 @@ from collections.abc import Callable
 from tkinter import ttk
 from typing import cast
 
+from pldb.utils.fonts import get_system_font
+
 from ...database.engine import make_session
 from ...database.models import Playlist
 from ...database.repositories.playlists import (
@@ -44,7 +46,7 @@ class PlaylistsView(ttk.Frame):
         ttk.Label(
             header,
             text=self._language.get_phrase("playlists_title"),
-            font=("System", 16, "bold"),
+            font=(get_system_font(), 16, "bold"),
         ).grid(row=0, column=1)
         ttk.Button(
             header,
@@ -155,8 +157,7 @@ class PlaylistsView(ttk.Frame):
                         link.position,
                         link.song.title,
                         ", ".join(
-                            artist_link.artist.name
-                            for artist_link in artist_links
+                            artist_link.artist.name for artist_link in artist_links
                         ),
                         link.song.album.title,
                     ),

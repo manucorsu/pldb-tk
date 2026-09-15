@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import ttk
 
+from pldb.utils.fonts import get_system_font
+
 from ...database.engine import make_session
 from ...database.repositories.config import get_config_or_create
 from ...lang import Language
@@ -52,7 +54,7 @@ class MainWindow(tk.Tk):
             self,
             text=self._app_title,
             anchor="center",
-            font=("System", 16, "bold"),
+            font=(get_system_font(), 16, "bold"),
         ).pack(side=tk.TOP, fill=tk.X)
 
         menu = ttk.Frame(self, padding=20)

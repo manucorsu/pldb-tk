@@ -126,9 +126,7 @@ class SongEditDialog(tk.Toplevel):
             if self._song is None:
                 album = session.get(Album, self._album_id)
                 selected_artist_ids = {album.main_artist_id} if album else set()
-                self._artist_selection_order = (
-                    [album.main_artist_id] if album else []
-                )
+                self._artist_selection_order = [album.main_artist_id] if album else []
                 selected_tag_ids: set[int] = set()
             else:
                 selected_artist_links = (
@@ -137,9 +135,7 @@ class SongEditDialog(tk.Toplevel):
                     .order_by(SongArtist.position)
                     .all()
                 )
-                selected_artist_ids = {
-                    link.artist_id for link in selected_artist_links
-                }
+                selected_artist_ids = {link.artist_id for link in selected_artist_links}
                 self._artist_selection_order = [
                     link.artist_id for link in selected_artist_links
                 ]
@@ -257,9 +253,7 @@ class SongEditDialog(tk.Toplevel):
 
         def update_order_label() -> None:
             if order_label is not None:
-                names = [
-                    values[item_ids.index(item_id)] for item_id in selection_order
-                ]
+                names = [values[item_ids.index(item_id)] for item_id in selection_order]
                 ordered_names = ", ".join(
                     f"{index}. {name}" for index, name in enumerate(names, 1)
                 )
@@ -274,9 +268,7 @@ class SongEditDialog(tk.Toplevel):
             if refreshing:
                 return
             nearest = cast(Callable[[int], int], listbox.nearest)
-            selection_includes = cast(
-                Callable[[int], bool], listbox.selection_includes
-            )
+            selection_includes = cast(Callable[[int], bool], listbox.selection_includes)
             clicked_index = nearest(event.y)
 
             def record_click() -> None:

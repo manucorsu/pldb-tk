@@ -5,6 +5,8 @@ from typing import cast
 
 from PIL import Image, ImageTk
 
+from pldb.utils.fonts import get_system_font
+
 from ...database.engine import make_session
 from ...database.models import Song
 from ...database.repositories.albums import get_album, get_all_albums
@@ -46,7 +48,7 @@ class AlbumsView(ttk.Frame):
         ttk.Label(
             header,
             text=self._language.get_phrase("albums_title"),
-            font=("System", 16, "bold"),
+            font=(get_system_font(), 16, "bold"),
         ).grid(row=0, column=1)
         ttk.Button(
             header, text=self._language.get_phrase("album_add"), command=self._add_album

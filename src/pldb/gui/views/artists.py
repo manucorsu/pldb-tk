@@ -3,6 +3,8 @@ from collections.abc import Callable
 from tkinter import ttk
 from typing import cast
 
+from pldb.utils.fonts import get_system_font
+
 from ...database.engine import make_session
 from ...database.models import Artist
 from ...database.repositories.artists import get_all_artists
@@ -42,13 +44,13 @@ class ArtistsView(ttk.Frame):
         ttk.Label(
             header,
             text=self._language.get_phrase("artists_title"),
-            font=("System", 16, "bold"),
+            font=(get_system_font(), 16, "bold"),
             anchor="center",
         ).grid(row=0, column=1, sticky="ew")
         ttk.Label(
             header,
             text=self._language.get_phrase("artists_edit_hint"),
-            font=("System", 9, "italic"),
+            font=(get_system_font(), 9, "italic"),
             anchor="center",
         ).grid(row=1, column=1, sticky="ew", pady=(2, 0))
         ttk.Button(
