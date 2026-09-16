@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from pldb.utils.fonts import get_system_font
 
 from ...database.engine import engine
-from ...database.models import Playlist
+from ...database.models import Playlist, PlaylistSong
 from ...database.repositories.playlists import (
     add_song,
     get_all_playlists,
@@ -19,6 +19,7 @@ from ...database.repositories.playlists import (
 )
 from ...lang import Language
 from ..dialogs.playlist_edit import PlaylistEditDialog
+from ..dialogs.song_edit import SongEditDialog
 
 
 class PlaylistsView(ttk.Frame):
@@ -75,9 +76,7 @@ class PlaylistsView(ttk.Frame):
             command=self._edit_playlist,
         ).grid(row=1, column=0, pady=8)
 
-        songs_frame = ttk.LabelFrame(
-            self, text=self._language.get_phrase("playlist_songs")
-        )
+        songs_frame = ttk.LabelFrame(self, text=self._language.get_phrase("songs"))
         songs_frame.grid(row=1, column=1, sticky="nsew")
         songs_frame.rowconfigure(0, weight=1)
         songs_frame.columnconfigure(0, weight=1)
@@ -99,6 +98,7 @@ class PlaylistsView(ttk.Frame):
         self._song_list.column("artists", minwidth=150, stretch=True)
         self._song_list.column("album", minwidth=150, stretch=True)
         self._song_list.grid(row=0, column=0, sticky="nsew")
+        self._song_list.bind("<Double-1>", self._edit_song)
         buttons = ttk.Frame(songs_frame)
         buttons.grid(row=1, column=0, pady=8)
         for key, command in (
@@ -226,6 +226,24 @@ class PlaylistsView(ttk.Frame):
         with Session(engine) as session:
             remove_song(session, int(selection[0]))
         self._refresh_songs()
+
+    def _edit_song(self, _: tk.Event) -> None:
+        selection = self._song_list.selection()
+        if not selection:
+            return
+        with Session(engine) as session:
+            playlist_song = session.get(PlaylistSong, int(selection[0]))
+            song = playlist_song.song if playlist_song is not None else None
+        if song is not None:
+            dialog = SongEditDialog(
+                cast(tk.Tk, self.winfo_toplevel()),
+                self._language,
+                song.album_id,
+                self._refresh_songs,
+                song,
+            )
+            self.wait_window(dialog)
+            self._refresh_songs()
 
     def _move_song(self, offset: int) -> None:
         selection = self._song_list.selection()

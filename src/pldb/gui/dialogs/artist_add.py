@@ -72,7 +72,7 @@ class ArtistAddDialog(tk.Toplevel):
 
         ttk.Label(
             self,
-            text=self._language.get_phrase("artist_country"),
+            text=self._language.get_phrase("country"),
         ).grid(row=1, column=0, padx=(12, 6), pady=6, sticky="w")
 
         self._country_codes = {

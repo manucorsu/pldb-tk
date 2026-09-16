@@ -27,6 +27,7 @@ class AlbumEditDialog(tk.Toplevel):
     _picture_preview: ImageTk.PhotoImage | None
     _picture_preview_label: ttk.Label
     _url: tk.StringVar
+    _artist_names: tuple[str, ...]
 
     def __init__(
         self,
@@ -66,6 +67,7 @@ class AlbumEditDialog(tk.Toplevel):
         with Session(engine) as session:
             self._artists = get_all_artists(session)
         self._artist_by_name = {artist.name: artist for artist in self._artists}
+        self._artist_names = tuple(self._artist_by_name)
         fields = (
             ("name", self._title),
             ("album_year", self._year),
@@ -83,11 +85,11 @@ class AlbumEditDialog(tk.Toplevel):
         artist_combo = ttk.Combobox(
             self,
             textvariable=self._artist_name,
-            values=tuple(self._artist_by_name),
-            state="readonly",
+            values=self._artist_names,
             width=29,
         )
         artist_combo.grid(row=3, column=1, padx=(6, 12), pady=6, sticky="ew")
+        artist_combo.bind("<KeyRelease>", self._filter_artists)
         ttk.Label(self, text=self._language.get_phrase("note_optional")).grid(
             row=4, column=0, padx=(12, 6), pady=6, sticky="w"
         )
@@ -176,6 +178,13 @@ class AlbumEditDialog(tk.Toplevel):
             return
         self._picture_path.set(path)
         self._picture_preview_label.configure(image=self._picture_preview)
+
+    def _filter_artists(self, _: tk.Event) -> None:
+        query = self._artist_name.get().casefold()
+        matches = tuple(name for name in self._artist_names if query in name.casefold())
+        combo = self.focus_get()
+        if isinstance(combo, ttk.Combobox):
+            combo.configure(values=matches)
 
     def _save(self) -> None:
         title = self._title.get().strip()
