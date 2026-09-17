@@ -14,5 +14,6 @@ All AI agents must adhere to the following rules:
             - Use an informal, generic Latin American style, e.g. "Selecciona" instead of "Seleccione" (formal) or "Seleccioná" (informal Rioplatense).
             - The translation for "playlist" is "playlist", never "lista de reproducción".
             - The translation for "album" is "álbum", never "disco".
+4. When writing SQLAlchemy code, use modern (>= 2.0) API style.
 
 Feel free to tell your operator if you believe one of these rules is getting in the way of accomplishing your task, but do not ignore or override them without explicit confirmation.

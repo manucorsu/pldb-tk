@@ -1,9 +1,12 @@
-from typing import Literal, override
+from typing import TYPE_CHECKING, Literal, override
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..base import Base
 from .playlist_song import PlaylistSong
+
+if TYPE_CHECKING:
+    from .songs import Song
 
 
 class Playlist(Base):
@@ -20,3 +23,9 @@ class Playlist(Base):
     @override
     def __str__(self) -> str:
         return self.title
+
+    def get_song_set(self) -> set[Song]:
+        """
+        Returns a set of all the songs in the playlist.
+        """
+        return {link.song for link in self.song_links}

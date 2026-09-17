@@ -1,5 +1,5 @@
 from alembic.config import Config as AlembicConfig
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from alembic import command
@@ -22,19 +22,22 @@ def _setup_db() -> None:
     builtin_tags = set(Language.get_all_builtin_tags())
     with Session(engine) as session:
         existing_builtin_tags: set[str] = {
-            t.name for t in session.query(Tag).filter(Tag.builtin == True).all()
+            name
+            for name in session.scalars(select(Tag.name).where(Tag.builtin.is_(True)))
         }
         stale_builtin_tags = existing_builtin_tags - builtin_tags
         if stale_builtin_tags:
-            stale_tag_ids = session.query(Tag.id).filter(
-                Tag.builtin == True, Tag.name.in_(stale_builtin_tags)
+            stale_tag_ids = select(Tag.id).where(
+                Tag.builtin.is_(True), Tag.name.in_(stale_builtin_tags)
             )
             session.execute(
                 delete(song_tags).where(song_tags.c.tag_id.in_(stale_tag_ids))
             )
-            session.query(Tag).filter(
-                Tag.builtin == True, Tag.name.in_(stale_builtin_tags)
-            ).delete(synchronize_session=False)
+            session.execute(
+                delete(Tag).where(
+                    Tag.builtin.is_(True), Tag.name.in_(stale_builtin_tags)
+                )
+            )
         new_tags: list[Tag] = []
         for builtin_tag in builtin_tags:
             if builtin_tag not in existing_builtin_tags:

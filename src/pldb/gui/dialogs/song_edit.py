@@ -3,19 +3,20 @@ from collections.abc import Callable
 from tkinter import messagebox, ttk
 from typing import cast
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ...database.engine import engine
 from ...database.models import Album, Artist, Playlist, Song, SongArtist, Tag
-from ...database.repositories.albums import (
+from ...database.repositories.artists import get_all_artists
+from ...database.repositories.playlists import add_song, get_all_playlists
+from ...database.repositories.songs import (
     create_song,
     delete_song,
     update_song,
     update_song_artists_and_tags,
 )
-from ...database.repositories.artists import get_all_artists
-from ...database.repositories.playlists import add_song, get_all_playlists
 from ...lang import Language
 
 
@@ -122,7 +123,7 @@ class SongEditDialog(tk.Toplevel):
         next_row += 1
         with Session(engine) as session:
             artists = get_all_artists(session)
-            tags = list(session.query(Tag).all())
+            tags = list(session.scalars(select(Tag)))
             selected_artist_ids: set[int]
             if self._song is None:
                 album = session.get(Album, self._album_id)
@@ -130,12 +131,11 @@ class SongEditDialog(tk.Toplevel):
                 self._artist_selection_order = [album.main_artist_id] if album else []
                 selected_tag_ids: set[int] = set()
             else:
-                selected_artist_links = (
-                    session.query(SongArtist)
-                    .filter(SongArtist.song_id == self._song.id)
+                selected_artist_links = session.scalars(
+                    select(SongArtist)
+                    .where(SongArtist.song_id == self._song.id)
                     .order_by(SongArtist.position)
-                    .all()
-                )
+                ).all()
                 selected_artist_ids = {link.artist_id for link in selected_artist_links}
                 self._artist_selection_order = [
                     link.artist_id for link in selected_artist_links
