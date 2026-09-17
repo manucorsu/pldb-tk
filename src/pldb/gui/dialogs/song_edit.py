@@ -282,51 +282,25 @@ class SongEditDialog(tk.Toplevel):
             nearest = cast(Callable[[int], int], listbox.nearest)
             selection_includes = cast(Callable[[int], bool], listbox.selection_includes)
             clicked_index = nearest(event.y)
-
-            def record_click() -> None:
-                if refreshing or clicked_index >= len(visible_ids):
-                    return
-                clicked_id = visible_ids[clicked_index]
-                selected = selection_includes(clicked_index)
-                if selected and clicked_id not in selection_order:
+            if clicked_index < 0 or clicked_index >= len(visible_ids):
+                return
+            clicked_id = visible_ids[clicked_index]
+            if selection_includes(clicked_index):
+                selected_ids.add(clicked_id)
+                if clicked_id not in selection_order:
                     selection_order.append(clicked_id)
-                elif not selected and clicked_id in selection_order:
-                    selection_order.remove(clicked_id)
-                selected_ids.difference_update(visible_ids)
-                selected_ids.update(
-                    visible_ids[index]
-                    for index in cast(
-                        tuple[int, ...],
-                        listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
-                    )
-                )
-                update_order_label()
-
-            listbox.after_idle(record_click)
+            else:
+                selected_ids.discard(clicked_id)
+                selection_order[:] = [
+                    item_id for item_id in selection_order if item_id != clicked_id
+                ]
+            update_order_label()
 
         listbox.bind("<ButtonRelease-1>", remember_selection_order)
 
         def refresh(*_: object) -> None:
             nonlocal refreshing
             query = search.get().casefold()
-            current_selection = set(
-                cast(
-                    tuple[int, ...],
-                    listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
-                )
-            )
-            selected_ids.difference_update(
-                visible_ids[index] for index in range(len(visible_ids))
-            )
-            selected_ids.update(visible_ids[index] for index in current_selection)
-            selection_order[:] = [
-                item_id for item_id in selection_order if item_id in selected_ids
-            ]
-            selection_order.extend(
-                item_id
-                for item_id in (visible_ids[index] for index in current_selection)
-                if item_id not in selection_order
-            )
             refreshing = True
             try:
                 listbox.delete(0, tk.END)
@@ -346,25 +320,23 @@ class SongEditDialog(tk.Toplevel):
         return listbox
 
     def _selected_ids(self, listbox: tk.Listbox, visible_ids: list[int]) -> list[int]:
-        selection = cast(
-            tuple[int, ...],
-            listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
-        )
-        selected_ids = {visible_ids[index] for index in selection}
         selection_order = (
             self._artist_selection_order
             if listbox is self._artist_list
             else self._tag_selection_order
         )
-        selection_order[:] = [
-            item_id for item_id in selection_order if item_id in selected_ids
-        ]
-        selection_order.extend(
-            item_id
-            for item_id in (visible_ids[index] for index in selection)
-            if item_id not in selection_order
-        )
-        return selection_order.copy()
+        selected = {
+            visible_ids[index]
+            for index in cast(
+                tuple[int, ...],
+                listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
+            )
+        }
+        ordered = [item_id for item_id in selection_order if item_id in selected]
+        for item_id in selected:
+            if item_id not in ordered:
+                ordered.append(item_id)
+        return ordered
 
     def _save(self) -> None:
         title = self._title.get().strip()
