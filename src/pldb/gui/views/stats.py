@@ -208,7 +208,7 @@ class StatsView(ttk.Frame):
             ),
             language=self._language,
             data=data,
-            as_percentage=True
+            as_percentage=True,
         )
 
         return self.display_result(GraphWidget(self._result_frame, pie, self._language))

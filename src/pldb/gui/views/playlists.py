@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session
 from pldb.utils.fonts import get_system_font
 
 from ...database.engine import engine
-from ...database.models import Playlist, PlaylistSong
+from ...database.models import Playlist, PlaylistSong, Song
+from ...database.repositories.albums import get_all_albums
 from ...database.repositories.playlists import (
     add_song,
     get_all_playlists,
-    get_all_songs,
     get_playlist,
     move_song,
     remove_song,
@@ -191,24 +191,82 @@ class PlaylistsView(ttk.Frame):
         playlist_id = self._selected_playlist_id
         with Session(engine) as session:
             playlist = get_playlist(session, playlist_id)
-            songs = get_all_songs(session)
+            albums = get_all_albums(session)
+            songs = [song for album in albums for song in album.songs]
         existing: set[int] = (
             {link.song_id for link in playlist.song_links} if playlist else set()
         )
-        choices = [song for song in songs if song.id not in existing]
+        songs_by_album: dict[int, list[Song]] = {}
+        for song in songs:
+            if song.id not in existing:
+                songs_by_album.setdefault(song.album_id, []).append(song)
+        album_choices = [
+            (
+                album,
+                sorted(
+                    songs_by_album.get(album.id, []),
+                    key=lambda song: (
+                        song.disc_number,
+                        song.track_number,
+                        song.title,
+                    ),
+                ),
+            )
+            for album in albums
+            if songs_by_album.get(album.id)
+        ]
         dialog = tk.Toplevel(self)
         dialog.title(self._language.get_phrase("playlist_add_song"))
         dialog.transient(self.winfo_toplevel())
-        listbox = tk.Listbox(dialog, width=55, height=15, exportselection=False)
-        listbox.pack(padx=12, pady=12)
-        for song in choices:
-            listbox.insert(tk.END, f"{song.title} - {song.album.title}")
+        album_frame = ttk.Frame(dialog)
+        album_frame.pack(fill="x", padx=12, pady=(12, 6))
+        ttk.Label(album_frame, text=self._language.get_phrase("album_title")).pack(
+            anchor="w"
+        )
+        album_combo = ttk.Combobox(
+            album_frame,
+            state="readonly",
+            values=[
+                str(album)
+                for album, _ in album_choices
+            ],
+            width=52,
+        )
+        album_combo.pack(fill="x", pady=(4, 0))
+
+        song_frame = ttk.Frame(dialog)
+        song_frame.pack(fill="both", expand=True, padx=12, pady=6)
+        ttk.Label(song_frame, text=self._language.get_phrase("song_title")).pack(
+            anchor="w"
+        )
+        listbox = tk.Listbox(song_frame, width=55, height=15, exportselection=False)
+        listbox.pack(fill="both", expand=True, pady=(4, 0))
+
+        def update_songs(_: tk.Event | None = None) -> None:
+            listbox.delete(0, tk.END)
+            album_index = album_combo.current()
+            if album_index < 0:
+                return
+            for song in album_choices[album_index][1]:
+                listbox.insert(tk.END, song.title)
+
+        album_combo.bind("<<ComboboxSelected>>", update_songs)
+        if album_choices:
+            album_combo.current(0)
+            update_songs()
 
         def save() -> None:
             selection = cast(tuple[int, ...], listbox.curselection())  # pyright: ignore[reportUnknownMemberType]
             if selection:
+                album_index = album_combo.current()
+                if album_index < 0:
+                    return
                 with Session(engine) as session:
-                    add_song(session, playlist_id, choices[selection[0]].id)
+                    add_song(
+                        session,
+                        playlist_id,
+                        album_choices[album_index][1][selection[0]].id,
+                    )
                 dialog.destroy()
                 self._refresh_songs()
 

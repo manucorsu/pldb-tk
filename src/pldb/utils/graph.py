@@ -11,6 +11,7 @@ from .maths import to_percentage_dict
 
 count_pygal_colors = len(pygal.style.DefaultStyle.colors)
 
+
 def make_pie(
     title: str,
     data: dict[str, float],
@@ -37,7 +38,9 @@ def make_pie(
     if len(data) > max_items:
         items = list(data.items())
         data = dict(items[:max_items])
-        data[language.get_phrase("others")] = sum(value for _, value in items[max_items:])
+        data[language.get_phrase("others")] = sum(
+            value for _, value in items[max_items:]
+        )
 
     if as_percentage:
         chart.value_formatter = percentage_formatter

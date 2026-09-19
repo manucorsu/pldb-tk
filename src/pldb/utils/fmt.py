@@ -21,6 +21,7 @@ def percentage_formatter(x: float, round_to: int = 2) -> str:
         raise ValueError("round_to must be a non-negative integer")
     return f"{x:.{round_to}f}%"
 
+
 def split_artists(raw: str) -> list[str]:
     """
     Splits by `,` and `&`.
