@@ -18,7 +18,13 @@ def to_percentage_dict(data: dict[str, float]) -> dict[str, float]:
     total = sum(data.values())
     if total == 0:
         return {key: 0 for key in data}
-    return {key: value / total * 100 for key, value in data.items()}
+
+    for k in list(data.keys()):
+        v = data[k]
+        new_k = f"{k} ({v}/{total})"
+        data[new_k] = (v / total) * 100
+        del data[k]
+    return data
 
 
 def microseconds_to_seconds(microseconds: int) -> int:

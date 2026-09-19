@@ -194,6 +194,7 @@ class StatsView(ttk.Frame):
         assert self._source_a is not None
         set_label, song_set = self.get_selected_song_set(self._source_a)
         data: dict[str, float] = {}
+
         for song in song_set:
             song_main_artist = song.get_artists()[0]
             if song_main_artist in data:
@@ -213,10 +214,36 @@ class StatsView(ttk.Frame):
 
         return self.display_result(GraphWidget(self._result_frame, pie, self._language))
 
+    def _show_artists_by_duration(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[str, float] = {}
+
+        for song in song_set:
+            song_main_artist = song.get_artists()[0]
+            if song_main_artist in data:
+                data[song_main_artist] += song.duration
+            else:
+                data[song_main_artist] = song.duration
+
+        pie = make_pie(
+            title=self._language.get_composite_phrase(
+                keys=["stats_artists_by_duration", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            language=self._language,
+            data=data,
+            as_percentage=True,
+        )
+
+        return self.display_result(GraphWidget(self._result_frame, pie, self._language))
+
     def _get_graphing_function(self, metric_key: str) -> Callable[[], None]:
         match metric_key:
             case "stats_artists_by_song_count":
                 return self._show_artists_by_song_count
+            case "stats_artists_by_duration":
+                return self._show_artists_by_duration
             case _:
                 return self._show_placeholder
 

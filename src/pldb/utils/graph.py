@@ -32,7 +32,8 @@ def make_pie(
         title=title,
         print_values=True,
     )
-    data = dict(sorted(data.items(), key=lambda item: item[1], reverse=True))
+    original_data = data.copy()
+    data = dict(sorted(original_data.items(), key=lambda item: item[1], reverse=True))
 
     max_items = count_pygal_colors - 1
     if len(data) > max_items:

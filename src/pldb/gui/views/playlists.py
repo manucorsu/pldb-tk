@@ -226,10 +226,7 @@ class PlaylistsView(ttk.Frame):
         album_combo = ttk.Combobox(
             album_frame,
             state="readonly",
-            values=[
-                str(album)
-                for album, _ in album_choices
-            ],
+            values=[str(album) for album, _ in album_choices],
             width=52,
         )
         album_combo.pack(fill="x", pady=(4, 0))
