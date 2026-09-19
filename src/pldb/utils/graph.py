@@ -4,15 +4,18 @@ Functions that make pygal graphs.
 
 import pygal
 
+from pldb.lang import Language
+
 from .fmt import percentage_formatter
 from .maths import to_percentage_dict
 
+count_pygal_colors = len(pygal.style.DefaultStyle.colors)
 
 def make_pie(
     title: str,
     data: dict[str, float],
-    as_percentage: bool = True,
-    print_values: bool = True,
+    language: Language,
+    as_percentage: bool = False,
 ) -> pygal.Pie:
     """
     Creates a pygal Pie chart and returns it (without rendering it).
@@ -26,11 +29,20 @@ def make_pie(
     """
     chart = pygal.Pie(
         title=title,
-        print_values=print_values,
-        value_formatter=percentage_formatter if as_percentage else None,
+        print_values=True,
     )
+    data = dict(sorted(data.items(), key=lambda item: item[1], reverse=True))
+
+    max_items = count_pygal_colors - 1
+    if len(data) > max_items:
+        items = list(data.items())
+        data = dict(items[:max_items])
+        data[language.get_phrase("others")] = sum(value for _, value in items[max_items:])
+
     if as_percentage:
+        chart.value_formatter = percentage_formatter
         data = to_percentage_dict(data)
+
     for key, value in data.items():
         chart.add(key, value)
     return chart

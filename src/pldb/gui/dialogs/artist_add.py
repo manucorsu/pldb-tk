@@ -75,11 +75,7 @@ class ArtistAddDialog(tk.Toplevel):
             text=self._language.get_phrase("country"),
         ).grid(row=1, column=0, padx=(12, 6), pady=6, sticky="w")
 
-        self._country_codes = {
-            value: key.removeprefix("isocountry_")
-            for key, value in self._language.get_ldict_copy().items()
-            if key.startswith("isocountry_")
-        }
+        self._country_codes = self._language.get_isocountries_dict()
         self._all_countries = tuple(sorted(self._country_codes))
         if self._artist is not None and self._artist.country_code:
             self._country_name.set(

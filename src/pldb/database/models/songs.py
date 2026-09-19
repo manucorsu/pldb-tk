@@ -72,8 +72,12 @@ class Song(Base):
         mm, ss = split_duration(self.duration, "mm:ss")
         return format_split_duration(0, mm, ss)
 
-    def get_display_position(self) -> str:
+    def get_artists(self) -> list[str]:
         """
-        Returns the display position of the song in the album.
+        Returns the list of artists for this song, sorted by position.
         """
-        return f"{self.disc_number}.{self.track_number}"
+        artists_dict: dict[int, str] = {}
+        for arl in self.artist_links:
+            artists_dict[arl.position] = arl.artist.name
+        artists_dict = dict(sorted(artists_dict.items()))
+        return list(artists_dict.values())

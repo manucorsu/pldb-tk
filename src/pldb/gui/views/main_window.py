@@ -13,6 +13,7 @@ from ..dialogs.tags import TagsDialog
 from .albums import AlbumsView
 from .artists import ArtistsView
 from .playlists import PlaylistsView
+from .stats import StatsView
 
 
 class MainWindow(tk.Tk):
@@ -84,6 +85,8 @@ class MainWindow(tk.Tk):
                     if option == "menu_manage_playlists"
                     else self._show_tags
                     if option == "menu_manage_tags"
+                    else self._show_stats
+                    if option == "menu_stats_graphs"
                     else self._open_chlang
                     if option == "menu_settings"
                     else lambda: None
@@ -124,6 +127,14 @@ class MainWindow(tk.Tk):
 
     def _show_tags(self) -> None:
         TagsDialog(self, self._language)
+
+    def _show_stats(self) -> None:
+        for child in self.winfo_children():
+            child.destroy()
+        StatsView(self, self._language, self._setup).pack(
+            fill=tk.BOTH,
+            expand=True,
+        )
 
     @property
     def language(self) -> Language:

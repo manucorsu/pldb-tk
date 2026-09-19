@@ -5,7 +5,7 @@ Functions that format data for display.
 
 def percentage_formatter(x: float, round_to: int = 2) -> str:
     """
-    Formats a float as a percentage.
+    Formats a float as a percentage (pygal-friendly).
 
     Args:
         x (float): Float to format
@@ -20,7 +20,6 @@ def percentage_formatter(x: float, round_to: int = 2) -> str:
     if round_to < 0:
         raise ValueError("round_to must be a non-negative integer")
     return f"{x:.{round_to}f}%"
-
 
 def split_artists(raw: str) -> list[str]:
     """

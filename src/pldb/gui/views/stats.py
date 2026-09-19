@@ -1,0 +1,228 @@
+import tkinter as tk
+from collections.abc import Callable
+from tkinter import ttk
+from typing import ClassVar
+
+from sqlalchemy.orm import Session
+
+from pldb.utils.fonts import get_system_font
+from pldb.utils.graph import make_pie
+
+from ...database.engine import engine
+from ...database.models import Song
+from ...database.repositories.playlists import get_all_playlists, get_playlist
+from ...database.repositories.songs import get_all_songs_set
+from ...lang import Language
+from ..widgets.graph import GraphWidget
+
+
+class StatsView(ttk.Frame):
+    _language: Language
+    _source_a: ttk.Combobox | None
+    _source_b: ttk.Combobox | None
+    _comparison_source_frame: ttk.Frame | None
+    _comparison_frame: ttk.LabelFrame | None
+    _result_frame: ttk.LabelFrame
+    _selected_metric: tk.StringVar
+    _comparison_metric: tk.StringVar
+    _source_ids: dict[str, str]
+    _result: GraphWidget | ttk.Label | None
+
+    _metric_keys: ClassVar[tuple[str, ...]] = (
+        "stats_artists_by_song_count",
+        "stats_artists_by_duration",
+        "stats_tags_by_song_count",
+        "stats_tags_by_duration",
+        "stats_countries_by_song_count",
+        "stats_countries_by_duration",
+        "stats_compare_sets",
+    )
+    _comparison_metric_keys: ClassVar[tuple[str, ...]] = (
+        "stats_set_a_in_set_b",
+        "stats_set_b_in_set_a",
+    )
+
+    def __init__(
+        self, parent: tk.Misc, language: Language, on_back: Callable[[], None]
+    ) -> None:
+        super().__init__(parent, padding=20)
+        self._language = language
+        self._source_a = None
+        self._source_b = None
+        self._comparison_source_frame = None
+        self._comparison_frame = None
+        self._source_ids = {}
+        self._result = None
+        self._selected_metric = tk.StringVar(value=self._metric_keys[0])
+        self._comparison_metric = tk.StringVar(value=self._comparison_metric_keys[0])
+        self._build(on_back)
+
+    def _build(self, on_back: Callable[[], None]) -> None:
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(1, weight=1)
+
+        header = ttk.Frame(self)
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        header.columnconfigure(1, weight=1)
+        ttk.Button(
+            header, text=self._language.get_phrase("menu_back"), command=on_back
+        ).grid(row=0, column=0, padx=(0, 12))
+        ttk.Label(
+            header,
+            text=self._language.get_phrase("stats_title"),
+            font=(get_system_font(), 16, "bold"),
+        ).grid(row=0, column=1)
+
+        content = ttk.Frame(self)
+        content.grid(row=1, column=0, sticky="nsew")
+        content.columnconfigure(1, weight=1)
+        content.rowconfigure(0, weight=1)
+
+        controls = ttk.Frame(content)
+        controls.grid(row=0, column=0, sticky="ns", padx=(0, 20))
+        self._build_source_controls(controls)
+        self._build_metric_controls(controls)
+
+        self._result_frame = ttk.LabelFrame(
+            content, text=self._language.get_phrase("stats_result")
+        )
+        self._result_frame.grid(row=0, column=1, sticky="nsew")
+        self._result_frame.columnconfigure(0, weight=1)
+        self._result_frame.rowconfigure(0, weight=1)
+        self._show_placeholder()
+
+    def _build_source_controls(self, parent: ttk.Frame) -> None:
+        sources = self._load_sources()
+        source_box = ttk.LabelFrame(
+            parent, text=self._language.get_phrase("stats_song_set")
+        )
+        source_box.pack(fill=tk.X, pady=(0, 12))
+        ttk.Label(source_box, text=self._language.get_phrase("stats_primary_set")).pack(
+            anchor="w", padx=8, pady=(8, 2)
+        )
+        self._source_a = ttk.Combobox(
+            source_box, state="readonly", values=list(sources.keys()), width=28
+        )
+        self._source_a.pack(fill=tk.X, padx=8, pady=(0, 8))
+        self._source_a.current(0)
+
+        self._comparison_source_frame = ttk.Frame(source_box)
+        ttk.Label(
+            self._comparison_source_frame,
+            text=self._language.get_phrase("stats_comparison_set"),
+        ).pack(anchor="w", padx=8, pady=(0, 2))
+        self._source_b = ttk.Combobox(
+            self._comparison_source_frame,
+            state="readonly",
+            values=list(sources.keys()),
+            width=28,
+        )
+        self._source_b.pack(fill=tk.X, padx=8, pady=(0, 8))
+        self._source_b.current(0)
+        self._source_ids = {label: source_id for label, source_id in sources.items()}
+
+    def _build_metric_controls(self, parent: ttk.Frame) -> None:
+        metric_box = ttk.LabelFrame(
+            parent, text=self._language.get_phrase("stats_measure")
+        )
+        metric_box.pack(fill=tk.X)
+        for key in self._metric_keys:
+            ttk.Radiobutton(
+                metric_box,
+                text=self._language.get_phrase(key),
+                value=key,
+                variable=self._selected_metric,
+                command=self._metric_changed,
+            ).pack(anchor="w", padx=8, pady=3)
+
+        self._comparison_frame = ttk.LabelFrame(
+            metric_box, text=self._language.get_phrase("stats_comparison_measure")
+        )
+        for key in self._comparison_metric_keys:
+            ttk.Radiobutton(
+                self._comparison_frame,
+                text=self._language.get_phrase(key),
+                value=key,
+                variable=self._comparison_metric,
+                command=self._get_graphing_function(key),
+            ).pack(anchor="w", padx=8, pady=3)
+
+    def _load_sources(self) -> dict[str, str]:
+        with Session(engine) as session:
+            playlists = get_all_playlists(session)
+        sources = {self._language.get_phrase("entire_library"): "library"}
+        sources.update(
+            {playlist.title: f"playlist:{playlist.id}" for playlist in playlists}
+        )
+        return sources
+
+    def _metric_changed(self) -> None:
+        assert self._comparison_source_frame is not None
+        assert self._comparison_frame is not None
+        if self._selected_metric.get() == "stats_compare_sets":
+            self._comparison_source_frame.pack(fill=tk.X)
+            self._comparison_frame.pack(fill=tk.X, padx=8, pady=(6, 8))
+        else:
+            self._comparison_source_frame.pack_forget()
+            self._comparison_frame.pack_forget()
+        selected_fn = self._get_graphing_function(self._selected_metric.get())
+        selected_fn()
+
+    def get_selected_song_set(self, selector: ttk.Combobox) -> tuple[str, set[Song]]:
+        """Resolve a UI source to the set that future stats calculations will use."""
+        source_id = self._source_ids[selector.get()]
+        with Session(engine) as session:
+            if source_id == "library":
+                return self._language.get_phrase("entire_library"), get_all_songs_set(
+                    session
+                )
+            playlist_id = int(source_id.removeprefix("playlist:"))
+            playlist = get_playlist(session, playlist_id)
+            assert playlist
+            return playlist.title, playlist.get_songs_set()
+
+    def _show_placeholder(self) -> None:
+        self.display_result(
+            ttk.Label(
+                self._result_frame,
+                text=self._language.get_phrase("stats_placeholder"),
+                anchor="center",
+            )
+        )
+
+    def _show_artists_by_song_count(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[str, float] = {}
+        for song in song_set:
+            song_main_artist = song.get_artists()[0]
+            if song_main_artist in data:
+                data[song_main_artist] += 1
+            else:
+                data[song_main_artist] = 1
+
+        pie = make_pie(
+            title=self._language.get_composite_phrase(
+                keys=["stats_artists_by_song_count", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            language=self._language,
+            data=data,
+            as_percentage=True
+        )
+
+        return self.display_result(GraphWidget(self._result_frame, pie, self._language))
+
+    def _get_graphing_function(self, metric_key: str) -> Callable[[], None]:
+        match metric_key:
+            case "stats_artists_by_song_count":
+                return self._show_artists_by_song_count
+            case _:
+                return self._show_placeholder
+
+    def display_result(self, result: GraphWidget | ttk.Label) -> None:
+        """Replace the output with either a graph widget or a simple result label."""
+        if self._result is not None:
+            self._result.pack_forget()
+        self._result = result
+        self._result.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)

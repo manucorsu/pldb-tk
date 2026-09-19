@@ -361,6 +361,14 @@ class SongEditDialog(tk.Toplevel):
                 parent=self,
             )
             return
+        artist_ids = self._selected_ids(self._artist_list, self._visible_artist_ids)
+        if not artist_ids:
+            messagebox.showwarning(
+                self._language.get_phrase("song_invalid_title"),
+                self._language.get_phrase("song_invalid_values"),
+                parent=self,
+            )
+            return
         duration = minutes * 60 + seconds
         try:
             with Session(engine) as session:
@@ -393,7 +401,7 @@ class SongEditDialog(tk.Toplevel):
                 update_song_artists_and_tags(
                     session,
                     song_id,
-                    self._selected_ids(self._artist_list, self._visible_artist_ids),
+                    artist_ids,
                     self._selected_ids(self._tag_list, self._visible_tag_ids),
                 )
         except IntegrityError:

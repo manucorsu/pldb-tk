@@ -1,5 +1,6 @@
 import json
 import warnings
+from collections.abc import Sequence
 from pathlib import Path
 from typing import final, override
 
@@ -129,6 +130,13 @@ class Language:
         """
         return self.__class__.get_all_builtin_tags(translating_instance=self)
 
+    def get_isocountries_dict(self) -> dict[str, str]:
+        return {
+            value: key.removeprefix("isocountry_")
+            for key, value in self._ldict.items()
+            if key.startswith("isocountry_")
+        }
+
     @property
     def code(self) -> str:
         return self._code
@@ -165,6 +173,30 @@ class Language:
             )
             return key
         return value
+
+    def get_composite_phrase(
+        self, keys: Sequence[str], sep: str = " ", after: str = ""
+    ) -> str:
+        """
+        Creates a composite phrase from a sequence of keys.
+
+        Args:
+            keys (Sequence[str]): The sequence of keys.
+            sep (str, optional): The separator to use between keys.
+                Defaults to " ".
+            after (str, optional): The string to append after the composite phrase.
+                Defaults to "".
+
+        Returns:
+            str: The composite phrase.
+        """
+        out = ""
+        for k in keys:
+            out += self.get_phrase(k)
+            if k != k[-1]:
+                out += sep
+        out += after
+        return out
 
     def get_isocountry_name(self, code: str) -> str:
         """

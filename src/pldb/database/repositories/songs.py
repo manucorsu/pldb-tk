@@ -1,5 +1,5 @@
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..models import PlaylistSong, Song, SongArtist
 from ..models.tags import Tag, song_tags
@@ -10,9 +10,15 @@ def get_all_songs_set(session: Session) -> set[Song]:
     Returns a set of all the songs in the database.
 
     Useful for comparing against other sets of songs
-    (such as `Playlist.get_song_set()` outputs)
+    (such as `Playlist.get_songs_set()` outputs)
     """
-    return set(session.scalars(select(Song)).all())
+    return set(
+        session.scalars(
+            select(Song).options(
+                selectinload(Song.artist_links).selectinload(SongArtist.artist)
+            )
+        ).all()
+    )
 
 
 def create_song(

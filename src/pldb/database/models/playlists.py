@@ -24,7 +24,7 @@ class Playlist(Base):
     def __str__(self) -> str:
         return self.title
 
-    def get_song_set(self) -> set[Song]:
+    def get_songs_set(self) -> set[Song]:
         """
         Returns a set of all the songs in the playlist.
         """
