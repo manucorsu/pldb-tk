@@ -1,9 +1,14 @@
 import io
+import tempfile
 import tkinter as tk
+import webbrowser
+from pathlib import Path
 from tkinter import ttk
 
 import pygal
 import resvg_py
+from lxml import etree
+from lxml.etree import Element as LxmlElement
 from PIL import Image, ImageTk
 
 from ...lang import Language
@@ -47,4 +52,15 @@ class GraphWidget(ttk.Frame):
         return Image.open(io.BytesIO(png_bytes))
 
     def _open_in_browser(self) -> None:
-        self.graph.render_in_browser()
+        graph_tree = self.graph.render_tree(force_uri_protocol="https")
+        assert isinstance(graph_tree, LxmlElement)
+        html_bytes: bytes = etree.tostring(
+            graph_tree,
+            method="html",
+            encoding="utf-8",
+        )
+
+        with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as file:
+            file.write(html_bytes)
+
+        webbrowser.open_new(Path(file.name).as_uri())

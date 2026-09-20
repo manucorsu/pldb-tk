@@ -5,14 +5,13 @@ from typing import ClassVar
 
 from sqlalchemy.orm import Session
 
-from pldb.utils.fonts import get_system_font
-from pldb.utils.graph import make_pie
-
 from ...database.engine import engine
 from ...database.models import Song
 from ...database.repositories.playlists import get_all_playlists, get_playlist
 from ...database.repositories.songs import get_all_songs_set
 from ...lang import Language
+from ...utils.fonts import get_system_font
+from ...utils.graph import make_pie, make_world_map
 from ..widgets.graph import GraphWidget
 
 
@@ -144,7 +143,7 @@ class StatsView(ttk.Frame):
                 text=self._language.get_phrase(key),
                 value=key,
                 variable=self._comparison_metric,
-                command=self._get_graphing_function(key),
+                command=self._get_graphing_method(key),
             ).pack(anchor="w", padx=8, pady=3)
 
     def _load_sources(self) -> dict[str, str]:
@@ -165,8 +164,8 @@ class StatsView(ttk.Frame):
         else:
             self._comparison_source_frame.pack_forget()
             self._comparison_frame.pack_forget()
-        selected_fn = self._get_graphing_function(self._selected_metric.get())
-        selected_fn()
+        selected_method = self._get_graphing_method(self._selected_metric.get())
+        selected_method()
 
     def get_selected_song_set(self, selector: ttk.Combobox) -> tuple[str, set[Song]]:
         """Resolve a UI source to the set that future stats calculations will use."""
@@ -196,7 +195,7 @@ class StatsView(ttk.Frame):
         data: dict[str, float] = {}
 
         for song in song_set:
-            song_main_artist = song.get_artists()[0]
+            song_main_artist = song.get_artists_strs()[0]
             if song_main_artist in data:
                 data[song_main_artist] += 1
             else:
@@ -220,7 +219,7 @@ class StatsView(ttk.Frame):
         data: dict[str, float] = {}
 
         for song in song_set:
-            song_main_artist = song.get_artists()[0]
+            song_main_artist = song.get_artists_strs()[0]
             if song_main_artist in data:
                 data[song_main_artist] += song.duration
             else:
@@ -238,12 +237,78 @@ class StatsView(ttk.Frame):
 
         return self.display_result(GraphWidget(self._result_frame, pie, self._language))
 
-    def _get_graphing_function(self, metric_key: str) -> Callable[[], None]:
+    def _show_artists_countries_by_song_count(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[str, float] = {}
+
+        for song in song_set:
+            song_main_artist = song.get_artists()[0]
+            country = song_main_artist.country_code
+            if country is not None:
+                if country in data:
+                    data[country] += 1
+                else:
+                    data[country] = 1
+
+            # Artists with no country code are ignored
+
+        chart = make_world_map(
+            title=self._language.get_composite_phrase(
+                keys=["stats_countries_by_song_count", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            label=self._language.get_phrase("song_count"),
+            language=self._language,
+            data=data,
+            as_percentage=True,
+        )
+
+        return self.display_result(
+            GraphWidget(self._result_frame, chart, self._language)
+        )
+
+    def _show_artists_countries_by_duration(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[str, float] = {}
+
+        for song in song_set:
+            song_main_artist = song.get_artists()[0]
+            country = song_main_artist.country_code
+            if country is not None:
+                if country in data:
+                    data[country] += song.duration
+                else:
+                    data[country] = song.duration
+
+            # Artists with no country code are ignored
+
+        chart = make_world_map(
+            title=self._language.get_composite_phrase(
+                keys=["stats_countries_by_duration", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            label=self._language.get_phrase("sum_of_durations_pct"),
+            language=self._language,
+            data=data,
+            as_percentage=True,
+        )
+
+        return self.display_result(
+            GraphWidget(self._result_frame, chart, self._language)
+        )
+
+    def _get_graphing_method(self, metric_key: str) -> Callable[[], None]:
         match metric_key:
             case "stats_artists_by_song_count":
                 return self._show_artists_by_song_count
             case "stats_artists_by_duration":
                 return self._show_artists_by_duration
+            case "stats_countries_by_song_count":
+                return self._show_artists_countries_by_song_count
+            case "stats_countries_by_duration":
+                return self._show_artists_countries_by_duration
             case _:
                 return self._show_placeholder
 

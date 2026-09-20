@@ -253,7 +253,10 @@ class PlaylistsView(ttk.Frame):
             update_songs()
 
         def save() -> None:
-            selection = cast(tuple[int, ...], listbox.curselection())  # pyright: ignore[reportUnknownMemberType]
+            selection = cast(
+                tuple[int, ...],
+                listbox.curselection(),  # pyright: ignore[reportUnknownMemberType]
+            )
             if selection:
                 album_index = album_combo.current()
                 if album_index < 0:

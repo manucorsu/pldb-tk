@@ -5,7 +5,7 @@ General-purpose math functions.
 from typing import Literal, overload
 
 
-def to_percentage_dict(data: dict[str, float]) -> dict[str, float]:
+def to_percentage_dict(data: dict[str, float], pretty: bool = True) -> dict[str, float]:
     """
     Converts the values of a dictionary to percentages.
 
@@ -21,9 +21,13 @@ def to_percentage_dict(data: dict[str, float]) -> dict[str, float]:
 
     for k in list(data.keys()):
         v = data[k]
-        new_k = f"{k} ({v}/{total})"
-        data[new_k] = (v / total) * 100
-        del data[k]
+        percentage_v = v / total * 100
+        if pretty:
+            new_key = f"{k} ({v}/{total})"
+            data[new_key] = percentage_v
+            del data[k]
+        else:
+            data[k] = percentage_v
     return data
 
 

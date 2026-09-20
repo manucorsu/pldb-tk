@@ -318,6 +318,7 @@ dependencies = [
     { name = "pillow" },
     { name = "platformdirs" },
     { name = "pygal" },
+    { name = "pygal-maps-world-neo" },
     { name = "resvg-py" },
     { name = "sqlalchemy" },
 ]
@@ -325,6 +326,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "basedpyright" },
+    { name = "pygal-maps-world-neo-stubs" },
     { name = "pygal-stubs" },
     { name = "ruff" },
 ]
@@ -336,6 +338,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=12.3.0,<13" },
     { name = "platformdirs", specifier = ">=4.11.8" },
     { name = "pygal", specifier = ">=3.1.3,<4" },
+    { name = "pygal-maps-world-neo", specifier = ">=1.1.2" },
     { name = "resvg-py", specifier = ">=0.5.0,<1" },
     { name = "sqlalchemy", specifier = ">=2.0.52" },
 ]
@@ -343,6 +346,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "basedpyright" },
+    { name = "pygal-maps-world-neo-stubs", specifier = ">=1.1.2.1,<2" },
     { name = "pygal-stubs", specifier = ">=3.1.3.3,<4" },
     { name = "ruff", specifier = ">=0.16.6" },
 ]
@@ -357,6 +361,30 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/dd/b9/58bbfa4d0e2672b0f0baf84047b17d58fda0d9351427e2b6784899924a1b/pygal-3.1.3.tar.gz", hash = "sha256:dd119c14cdeb56beb85282e3e2687ece30561225d410a822e6bb68699aa6e7b1", size = 80887, upload-time = "2026-06-18T20:44:51.368Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c3/43/5441ea0f9a35a0f2d30a79712cc21c737cf959a3451565d41e09d2fd90de/pygal-3.1.3-py3-none-any.whl", hash = "sha256:c0b9bc2d31df4094c9f65b0969b62571a47b28197aced081b1a9433c3a760f32", size = 132630, upload-time = "2026-06-18T20:44:49.643Z" },
+]
+
+[[package]]
+name = "pygal-maps-world-neo"
+version = "1.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pygal" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f3/ad/db67009aa544e5caeaa3437df3a9c8781266e3f38ecfb4c9911de6393675/pygal_maps_world_neo-1.1.2.tar.gz", hash = "sha256:0da9f6ce640c6524b6811dda6b3ec3b23bfe8ec387783ea030abba93167e76bc", size = 132191, upload-time = "2026-09-07T04:38:21.558Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/10/7a/2ade70858ea0807e853929c72cee4dc3cf81ff23beda48406ffdb45f113f/pygal_maps_world_neo-1.1.2-py3-none-any.whl", hash = "sha256:91583fc792b023667290bcd4dc5168e4b2eb7982ba51ba86e37c02823381b8de", size = 131149, upload-time = "2026-09-07T04:38:19.918Z" },
+]
+
+[[package]]
+name = "pygal-maps-world-neo-stubs"
+version = "1.1.2.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a2/a1/f8787972a050e16a536cdf60428e2aa2f924f551aea7d5f98178238f5ad3/pygal_maps_world_neo_stubs-1.1.2.1.tar.gz", hash = "sha256:86d9d2b06c6094d9c95d3c0093e3e8d0d139c3a18ef7431953edf7cc3b646197", size = 5125, upload-time = "2026-09-07T04:49:41.698Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c0/8b/6d407f1856c5782c0ebdb2e3eacf00a12c78727168bb70581616723c65bb/pygal_maps_world_neo_stubs-1.1.2.1-py3-none-any.whl", hash = "sha256:866fe9969a808aaa0835cb478169dea4256e0d956f06d7f0bdb3cffd0289bb7d", size = 3907, upload-time = "2026-09-07T04:49:42.852Z" },
 ]
 
 [[package]]

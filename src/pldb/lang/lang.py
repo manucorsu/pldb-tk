@@ -132,7 +132,7 @@ class Language:
 
     def get_isocountries_dict(self) -> dict[str, str]:
         return {
-            value: key.removeprefix("isocountry_")
+            key.removeprefix("isocountry_"): value
             for key, value in self._ldict.items()
             if key.startswith("isocountry_")
         }

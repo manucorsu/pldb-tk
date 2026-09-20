@@ -14,6 +14,7 @@ from .song_artists import SongArtist
 
 if TYPE_CHECKING:
     from .albums import Album
+    from .artists import Artist
     from .tags import Tag
 
 
@@ -72,12 +73,18 @@ class Song(Base):
         mm, ss = split_duration(self.duration, "mm:ss")
         return format_split_duration(0, mm, ss)
 
-    def get_artists(self) -> list[str]:
+    def get_artists(self) -> list[Artist]:
         """
         Returns the list of artists for this song, sorted by position.
         """
-        artists_dict: dict[int, str] = {}
+        artists_dict: dict[int, Artist] = {}
         for arl in self.artist_links:
-            artists_dict[arl.position] = arl.artist.name
+            artists_dict[arl.position] = arl.artist
         artists_dict = dict(sorted(artists_dict.items()))
         return list(artists_dict.values())
+
+    def get_artists_strs(self) -> list[str]:
+        """
+        Returns a list of the names of the artists for this song, sorted by position.
+        """
+        return [artist.name for artist in self.get_artists()]

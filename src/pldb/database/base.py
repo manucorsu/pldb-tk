@@ -11,4 +11,6 @@ NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    metadata: MetaData = MetaData(naming_convention=NAMING_CONVENTION)  # pyright: ignore[reportIncompatibleVariableOverride]
+    metadata: MetaData = MetaData(  # pyright: ignore[reportIncompatibleVariableOverride]
+        naming_convention=NAMING_CONVENTION
+    )

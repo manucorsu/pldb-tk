@@ -3,6 +3,7 @@ Functions that make pygal graphs.
 """
 
 import pygal
+from pygal_maps_world import World
 
 from pldb.lang import Language
 
@@ -16,7 +17,7 @@ def make_pie(
     title: str,
     data: dict[str, float],
     language: Language,
-    as_percentage: bool = False,
+    as_percentage: bool = True,
 ) -> pygal.Pie:
     """
     Creates a pygal Pie chart and returns it (without rendering it).
@@ -49,4 +50,25 @@ def make_pie(
 
     for key, value in data.items():
         chart.add(key, value)
+    return chart
+
+
+def make_world_map(
+    title: str,
+    label: str,
+    data: dict[str, float],
+    language: Language,
+    as_percentage: bool = True,
+) -> World:
+    chart = World(title=title)
+    chart.area_names = language.get_isocountries_dict()
+    if as_percentage:
+        chart.value_formatter = percentage_formatter
+        data = to_percentage_dict(
+            data,
+            pretty=False,  # would break the iso codes if True
+        )
+
+    chart.add(label, data)
+
     return chart
