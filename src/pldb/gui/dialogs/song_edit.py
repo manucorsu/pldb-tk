@@ -282,19 +282,23 @@ class SongEditDialog(tk.Toplevel):
             nearest = cast(Callable[[int], int], listbox.nearest)
             selection_includes = cast(Callable[[int], bool], listbox.selection_includes)
             clicked_index = nearest(event.y)
-            if clicked_index < 0 or clicked_index >= len(visible_ids):
-                return
-            clicked_id = visible_ids[clicked_index]
-            if selection_includes(clicked_index):
-                selected_ids.add(clicked_id)
-                if clicked_id not in selection_order:
-                    selection_order.append(clicked_id)
-            else:
-                selected_ids.discard(clicked_id)
-                selection_order[:] = [
-                    item_id for item_id in selection_order if item_id != clicked_id
-                ]
-            update_order_label()
+
+            def record_selection() -> None:
+                if refreshing or clicked_index < 0 or clicked_index >= len(visible_ids):
+                    return
+                clicked_id = visible_ids[clicked_index]
+                if selection_includes(clicked_index):
+                    selected_ids.add(clicked_id)
+                    if clicked_id not in selection_order:
+                        selection_order.append(clicked_id)
+                else:
+                    selected_ids.discard(clicked_id)
+                    selection_order[:] = [
+                        item_id for item_id in selection_order if item_id != clicked_id
+                    ]
+                update_order_label()
+
+            listbox.after_idle(record_selection)
 
         listbox.bind("<ButtonRelease-1>", remember_selection_order)
 
@@ -325,6 +329,8 @@ class SongEditDialog(tk.Toplevel):
             if listbox is self._artist_list
             else self._tag_selection_order
         )
+        if listbox is self._artist_list:
+            return selection_order.copy()
         selected = {
             visible_ids[index]
             for index in cast(

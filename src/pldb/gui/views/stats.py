@@ -154,7 +154,7 @@ class StatsView(ttk.Frame):
         sources = {self._language.get_phrase("entire_library"): "library"}
         sources.update(
             {
-                f"{self._language.get_phrase('song_playlists')}: {playlist.title}": f"playlist:{playlist.id}"
+                f"{self._language.get_phrase('playlist')}: {playlist.title}": f"playlist:{playlist.id}"
                 for playlist in playlists
             }
         )
