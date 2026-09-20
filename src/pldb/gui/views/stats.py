@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ...database.engine import engine
 from ...database.models import Song
+from ...database.repositories.albums import get_album, get_all_albums
 from ...database.repositories.playlists import get_all_playlists, get_playlist
 from ...database.repositories.songs import get_all_songs_set
 from ...lang import Language
@@ -149,9 +150,19 @@ class StatsView(ttk.Frame):
     def _load_sources(self) -> dict[str, str]:
         with Session(engine) as session:
             playlists = get_all_playlists(session)
+            albums = get_all_albums(session)
         sources = {self._language.get_phrase("entire_library"): "library"}
         sources.update(
-            {playlist.title: f"playlist:{playlist.id}" for playlist in playlists}
+            {
+                f"{self._language.get_phrase('song_playlists')}: {playlist.title}": f"playlist:{playlist.id}"
+                for playlist in playlists
+            }
+        )
+        sources.update(
+            {
+                f"{self._language.get_phrase('album_title')}: {album}": f"album:{album.id}"
+                for album in albums
+            }
         )
         return sources
 
@@ -175,10 +186,15 @@ class StatsView(ttk.Frame):
                 return self._language.get_phrase("entire_library"), get_all_songs_set(
                     session
                 )
-            playlist_id = int(source_id.removeprefix("playlist:"))
-            playlist = get_playlist(session, playlist_id)
-            assert playlist
-            return playlist.title, playlist.get_songs_set()
+            if source_id.startswith("playlist:"):
+                playlist_id = int(source_id.removeprefix("playlist:"))
+                playlist = get_playlist(session, playlist_id)
+                assert playlist
+                return playlist.title, playlist.get_songs_set()
+            album_id = int(source_id.removeprefix("album:"))
+            album = get_album(session, album_id)
+            assert album
+            return str(album), set(album.songs)
 
     def _show_placeholder(self) -> None:
         self.display_result(
