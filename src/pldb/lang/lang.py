@@ -130,7 +130,13 @@ class Language:
         """
         return self.__class__.get_all_builtin_tags(translating_instance=self)
 
-    def get_isocountries_dict(self) -> dict[str, str]:
+    def get_isocountries_dict(self, reverse: bool = False) -> dict[str, str]:
+        if reverse:
+            return {
+                value: key.removeprefix("isocountry_")
+                for key, value in self._ldict.items()
+                if key.startswith("isocountry_")
+            }
         return {
             key.removeprefix("isocountry_"): value
             for key, value in self._ldict.items()
