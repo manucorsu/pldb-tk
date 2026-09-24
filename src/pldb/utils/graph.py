@@ -60,8 +60,14 @@ def make_world_map(
     language: Language,
     as_percentage: bool = True,
 ) -> World:
+    total = sum(data.values())
+    area_names = language.get_isocountries_dict()
+    for code, value in data.items():
+        area_names[code] += f" ({value}/{total})"
+
     chart = World(title=title)
-    chart.area_names = language.get_isocountries_dict()
+    chart.area_names = area_names
+
     if as_percentage:
         chart.value_formatter = percentage_formatter
         data = to_percentage_dict(
