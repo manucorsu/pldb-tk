@@ -14,6 +14,7 @@ from ...database.repositories.albums import get_album, get_all_albums
 from ...lang import Language
 from ..dialogs.album_edit import AlbumEditDialog
 from ..dialogs.song_edit import SongEditDialog
+from ..widgets.country_flag import CountryFlag
 
 
 class AlbumsView(ttk.Frame):
@@ -23,6 +24,10 @@ class AlbumsView(ttk.Frame):
     _selected_album_id: int | None
     _cover_image: ImageTk.PhotoImage | None
     _cover_label: ttk.Label
+    _album_title: ttk.Label
+    _artist_row: ttk.Frame
+    _main_artist_label: ttk.Label
+    _country_flag: CountryFlag | None
     _metadata: ttk.Label
     _album_sort_directions: dict[str, bool]
 
@@ -99,8 +104,17 @@ class AlbumsView(ttk.Frame):
         detail.rowconfigure(2, weight=1)
         self._cover_label = ttk.Label(detail, anchor="center")
         self._cover_label.grid(row=0, column=0, rowspan=2, padx=(0, 12), sticky="nw")
-        self._metadata = ttk.Label(detail, justify=tk.LEFT, anchor="nw")
-        self._metadata.grid(row=0, column=1, sticky="new")
+        album_info = ttk.Frame(detail)
+        album_info.grid(row=0, column=1, sticky="new")
+        self._album_title = ttk.Label(album_info, anchor="nw")
+        self._album_title.grid(row=0, column=0, sticky="nw")
+        self._artist_row = ttk.Frame(album_info)
+        self._artist_row.grid(row=1, column=0, sticky="nw")
+        self._main_artist_label = ttk.Label(self._artist_row, anchor="nw")
+        self._main_artist_label.pack(side=tk.LEFT)
+        self._country_flag = None
+        self._metadata = ttk.Label(album_info, justify=tk.LEFT, anchor="nw")
+        self._metadata.grid(row=2, column=0, sticky="nw")
         ttk.Button(
             detail,
             text=self._language.get_phrase("album_edit"),
@@ -190,6 +204,8 @@ class AlbumsView(ttk.Frame):
         for item in self._song_list.get_children():
             self._song_list.delete(item)
         if self._selected_album_id is None:
+            self._album_title.configure(text="")
+            self._set_main_artist("", None)
             self._metadata.configure(text="")
             self._cover_label.configure(image="")
             return
@@ -202,8 +218,10 @@ class AlbumsView(ttk.Frame):
             if album.year is not None
             else self._language.get_phrase("unknown")
         )
+        self._album_title.configure(text=album.title)
+        self._set_main_artist(album.main_artist.name, album.main_artist.country_code)
         self._metadata.configure(
-            text=f"{album.title}\n{album.main_artist.name}\n{year}\n{album.get_formatted_duration(self._language)}"
+            text=f"{year}\n{album.get_formatted_duration(self._language)}"
         )
         self._cover_image = None
         if album.path_to_picture:
@@ -235,6 +253,17 @@ class AlbumsView(ttk.Frame):
                     ", ".join(link.artist.name for link in artist_links),
                     song.get_formatted_duration(),
                 ),
+            )
+
+    def _set_main_artist(self, name: str, country_code: str | None) -> None:
+        if self._country_flag is not None:
+            self._country_flag.destroy()
+            self._country_flag = None
+        self._main_artist_label.configure(text=name)
+        if country_code:
+            self._country_flag = CountryFlag(self._artist_row, country_code)
+            self._country_flag.pack(
+                side=tk.LEFT, padx=(0, 5), before=self._main_artist_label
             )
 
     def _add_album(self) -> None:
