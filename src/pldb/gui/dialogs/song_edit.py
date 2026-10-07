@@ -353,11 +353,13 @@ class SongEditDialog(tk.Toplevel):
             track_number = int(self._track_number.get())
         except ValueError:
             minutes = seconds = disc_number = track_number = 0
+        duration = minutes * 60 + seconds
         if (
             not title
             or minutes < 0
             or seconds < 0
             or seconds > 59
+            or duration <= 0
             or disc_number < 1
             or track_number < 1
         ):
@@ -375,7 +377,6 @@ class SongEditDialog(tk.Toplevel):
                 parent=self,
             )
             return
-        duration = minutes * 60 + seconds
         try:
             with Session(engine) as session:
                 song_id: int

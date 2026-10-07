@@ -43,7 +43,7 @@ class Song(Base):
         back_populates="songs",
     )
     __table_args__: Any = (  # pyright: ignore[reportExplicitAny, reportAny]
-        CheckConstraint("duration >= 0", name="duration_nonnegative"),
+        CheckConstraint("duration > 0", name="duration_positive"),
         CheckConstraint(
             "disc_number >= 1",
             name="disc_number_positive",

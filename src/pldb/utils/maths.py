@@ -10,10 +10,11 @@ def to_percentage_dict(data: dict[str, float], pretty: bool = True) -> dict[str,
     Converts the values of a dictionary to percentages.
 
     Args:
-        data (dict[str, float]): Dictionary of items to convert to percentages
+        data (dict[str, float]): Dictionary of items to convert to percentages.
+        pretty (bool): Whether to include the original values in the keys (default: True).
 
     Returns:
-        dict[str, float]: Dictionary of items with values converted to percentages
+        dict[str, float]: Dictionary of items with values converted to percentages.
     """
     total = sum(data.values())
     if total == 0:

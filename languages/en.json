@@ -341,7 +341,7 @@
     "song_duplicate_position": "A song already exists at this disc and track position.",
     "song_duplicate_position_title": "Duplicate song position",
     "song_invalid_title": "Invalid song",
-    "song_invalid_values": "Enter a title, at least one artist, a non-negative duration, and a positive track number.",
+    "song_invalid_values": "Enter a title, at least one artist, a positive duration, and a positive track number.",
     "song_playlists": "Playlists",
     "song_tags": "Tags",
     "song_title": "Song",
