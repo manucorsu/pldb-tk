@@ -7,14 +7,15 @@ def check():
     commands = [
         ["basedpyright"],
         ["ruff", "check", "--fix", "--show-fixes"],
-        ["ruff", "format"],
+        ["ruff", "format", "."],
     ]
 
     for cmd in commands:
-        print(f"Running {' '.join(cmd)}...")
+        pretty_cmd = " ".join(cmd)
+        print(f"Running `{pretty_cmd}`...")
         result = subprocess.run(cmd, check=False)
         if result.returncode != 0:
-            print(f"❌ '{' '.join(cmd)}' failed with exit code {result.returncode}")
+            print(f"❌ `{pretty_cmd}` failed with exit code {result.returncode}")
             sys.exit(result.returncode)
         print()
 
