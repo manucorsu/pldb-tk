@@ -1,30 +1,31 @@
 import tkinter as tk
 from tkinter import ttk
 
-from sqlalchemy.orm import Session
+lazy from sqlalchemy.orm import Session
 
-from pldb.utils.fonts import get_system_font
+lazy from pldb.utils.fonts import get_system_font
 
-from ...database.engine import engine
-from ...database.repositories.config import get_config_or_create
-from ...lang import Language
-from ..dialogs.language_select import LanguageSelectDialog
-from ..dialogs.tags import TagsDialog
-from .albums import AlbumsView
-from .artists import ArtistsView
-from .playlists import PlaylistsView
-from .stats import StatsView
+lazy from ...constants import APP_NAME, APP_VERSION
+lazy from ...database.engine import engine
+lazy from ...database.repositories.config import get_config_or_create
+lazy from ...lang import Language
+lazy from ..dialogs.language_select import LanguageSelectDialog
+lazy from ..dialogs.tags import TagsDialog
+lazy from ..widgets.graph_files import initialize_graph_html_storage
+lazy from .albums import AlbumsView
+lazy from .artists import ArtistsView
+lazy from .playlists import PlaylistsView
+lazy from .stats import StatsView
 
 
 class MainWindow(tk.Tk):
     _finished_init: bool
     _app_title: str  # app name + version
 
-    def __init__(self, app_name: str = "pldb", version: str = "0.1.0") -> None:
+    def __init__(self) -> None:
         super().__init__()
+        initialize_graph_html_storage()
         self._finished_init = False
-        self.app_name: str = app_name
-        self.version: str = version
 
         lang_code = None
         with Session(engine) as session:
@@ -49,8 +50,8 @@ class MainWindow(tk.Tk):
             child.destroy()
 
         self._app_title = self._language.get_phrase("app_title").format(
-            app_name=self.app_name,
-            version=self.version,
+            app_name=APP_NAME,
+            version=APP_VERSION,
         )
         self.title(self._app_title)
 

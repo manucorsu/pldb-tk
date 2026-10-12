@@ -1,17 +1,16 @@
 import io
-import tempfile
 import tkinter as tk
-import webbrowser
-from pathlib import Path
 from tkinter import ttk
+lazy import webbrowser
 
-import pygal
 import resvg_py
-from lxml import etree
-from lxml.etree import Element as LxmlElement
 from PIL import Image, ImageTk
+lazy import pygal
+lazy from lxml import etree
+lazy from lxml.etree import Element as LxmlElement
 
-from ...lang import Language
+lazy from ...lang import Language
+lazy from .graph_files import create_graph_html_file
 
 
 class GraphWidget(ttk.Frame):
@@ -60,7 +59,5 @@ class GraphWidget(ttk.Frame):
             encoding="utf-8",
         )
 
-        with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as file:
-            file.write(html_bytes)
-
-        webbrowser.open_new(Path(file.name).as_uri())
+        html_file = create_graph_html_file(html_bytes)
+        webbrowser.open_new(html_file.as_uri())
