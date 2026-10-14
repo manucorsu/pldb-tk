@@ -29,6 +29,7 @@ def get_album(session: Session, album_id: int) -> Album | None:
             selectinload(Album.songs)
             .selectinload(Song.artist_links)
             .selectinload(SongArtist.artist),
+            selectinload(Album.songs).selectinload(Song.tags),
         )
     )
 

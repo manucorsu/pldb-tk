@@ -2,15 +2,46 @@
 Functions that make pygal graphs.
 """
 
-import pygal
-from pygal_maps_world import World
+lazy import pygal
+lazy from pygal.style import DefaultStyle, Style
+lazy from pygal_maps_world import World
 
-from pldb.lang import Language
+lazy from pldb.lang import Language
 
-from .fmt import percentage_formatter
-from .maths import to_percentage_dict
+lazy from .fmt import percentage_formatter
+lazy from .maths import to_percentage_dict
 
-count_pygal_colors = len(pygal.style.DefaultStyle.colors)
+
+def _to_colors_limited(
+    data: dict[str, float],
+    language: Language,
+    style: type[Style] = DefaultStyle,
+    include_others: bool = True,
+) -> dict[str, float]:
+    """
+    Limits the number of colors to the number of colors in the style.
+
+    Args:
+        data (dict[str, float]): Dictionary of items to add to the chart. Keys are labels, values their... values.
+        language (Language): Language to use for the chart
+        style (type[Style]): Pygal style to use for the chart
+        include_others (bool): Whether to include an "others" category if the number of items exceeds the number of colors in the style. If False, the excluded items will not be represented at all.
+    Returns:
+        dict[str, float]: Dictionary of items limited according to the style's colors.
+    """
+    result = dict(sorted(data.items(), key=lambda item: item[1], reverse=True))
+
+    max_items = len(style.colors)
+    if include_others:
+        max_items -= 1
+    if len(result) > max_items:
+        items = list(result.items())
+        result = dict(items[:max_items])
+        if include_others:
+            result[language.get_phrase("others")] = sum(
+                value for _, value in items[max_items:]
+            )
+    return result
 
 
 def make_pie(
@@ -18,6 +49,7 @@ def make_pie(
     data: dict[str, float],
     language: Language,
     as_percentage: bool = True,
+    style: type[Style] = DefaultStyle,
 ) -> pygal.Pie:
     """
     Creates a pygal Pie chart and returns it (without rendering it).
@@ -26,29 +58,18 @@ def make_pie(
         title (str): Title for the chart
         data (dict[str, float]): Dictionary of items to add to the chart. Keys are labels, values their... values.
         as_percentage (bool): Whether to display the values as percentages
+        style (type[Style]): Pygal style to use for the chart
     Returns:
         pygal.Pie: Pie chart
     """
-    chart = pygal.Pie(
-        title=title,
-        print_values=True,
-    )
-    original_data = data.copy()
-    data = dict(sorted(original_data.items(), key=lambda item: item[1], reverse=True))
-
-    max_items = count_pygal_colors - 1
-    if len(data) > max_items:
-        items = list(data.items())
-        data = dict(items[:max_items])
-        data[language.get_phrase("others")] = sum(
-            value for _, value in items[max_items:]
-        )
+    chart = pygal.Pie(title=title, print_values=True, style=style)
+    displayed_data = _to_colors_limited(data, language, style)
 
     if as_percentage:
         chart.value_formatter = percentage_formatter
-        data = to_percentage_dict(data)
+        displayed_data = to_percentage_dict(displayed_data)
 
-    for key, value in data.items():
+    for key, value in displayed_data.items():
         chart.add(key, value)
     return chart
 
@@ -60,21 +81,39 @@ def make_world_map(
     language: Language,
     as_percentage: bool = True,
 ) -> World:
-    total = sum(data.values())
     area_names = language.get_isocountries_dict()
-    for code, value in data.items():
+    World.set_countries(area_names, clear=True)
+
+    displayed_data = data.copy()
+    total = sum(displayed_data.values())
+    for code, value in displayed_data.items():
         area_names[code] += f" ({value}/{total})"
 
     chart = World(title=title)
-    chart.area_names = area_names
 
     if as_percentage:
         chart.value_formatter = percentage_formatter
-        data = to_percentage_dict(
-            data,
+        displayed_data = to_percentage_dict(
+            displayed_data,
             pretty=False,  # would break the iso codes if True
         )
 
-    chart.add(label, data)
+    chart.add(label, displayed_data)
 
+    return chart
+
+
+def make_hbar_ranking(
+    title: str,
+    data: dict[str, float],
+    language: Language,
+    style: type[Style] = DefaultStyle,
+) -> pygal.HorizontalBar:
+    displayed_data = _to_colors_limited(
+        to_percentage_dict(data), language, style=style, include_others=False
+    )
+    chart = pygal.HorizontalBar(title=title, style=style, print_values=True)
+    chart.value_formatter = percentage_formatter
+    for k, v in displayed_data.items():
+        chart.add(k, v)
     return chart

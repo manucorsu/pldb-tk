@@ -1,19 +1,19 @@
 import tkinter as tk
-from collections.abc import Callable
 from tkinter import ttk
-from typing import ClassVar
+lazy from collections.abc import Callable
+lazy from typing import ClassVar
 
 from sqlalchemy.orm import Session
 
 from ...database.engine import engine
 from ...database.models import Song
-from ...database.repositories.albums import get_album, get_all_albums
-from ...database.repositories.playlists import get_all_playlists, get_playlist
-from ...database.repositories.songs import get_all_songs_set
-from ...lang import Language
 from ...utils.fonts import get_system_font
-from ...utils.graph import make_pie, make_world_map
 from ..widgets.graph import GraphWidget
+lazy from ...database.repositories.albums import get_album, get_all_albums
+lazy from ...database.repositories.playlists import get_all_playlists, get_playlist
+lazy from ...database.repositories.songs import get_all_songs_set
+lazy from ...lang import Language
+lazy from ...utils.graph import make_hbar_ranking, make_pie, make_world_map
 
 
 class StatsView(ttk.Frame):
@@ -253,6 +253,62 @@ class StatsView(ttk.Frame):
 
         return self.display_result(GraphWidget(self._result_frame, pie, self._language))
 
+    def _show_tags_by_song_count(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[str, float] = {}
+
+        for song in song_set:
+            for tag in song.tags:
+                tag_name = (
+                    tag.name if not tag.builtin else self._language.get_phrase(tag.name)
+                )
+                if tag_name in data:
+                    data[tag_name] += 1
+                else:
+                    data[tag_name] = 1
+
+        chart = make_hbar_ranking(
+            title=self._language.get_composite_phrase(
+                keys=["stats_tags_by_song_count", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            language=self._language,
+            data=data,
+        )
+
+        return self.display_result(
+            GraphWidget(self._result_frame, chart, self._language)
+        )
+
+    def _show_tags_by_duration(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[str, float] = {}
+
+        for song in song_set:
+            for tag in song.tags:
+                tag_name = (
+                    tag.name if not tag.builtin else self._language.get_phrase(tag.name)
+                )
+                if tag_name in data:
+                    data[tag_name] += song.duration
+                else:
+                    data[tag_name] = song.duration
+
+        chart = make_hbar_ranking(
+            title=self._language.get_composite_phrase(
+                keys=["stats_tags_by_duration", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            language=self._language,
+            data=data,
+        )
+
+        return self.display_result(
+            GraphWidget(self._result_frame, chart, self._language)
+        )
+
     def _show_artists_countries_by_song_count(self) -> None:
         assert self._source_a is not None
         set_label, song_set = self.get_selected_song_set(self._source_a)
@@ -321,6 +377,10 @@ class StatsView(ttk.Frame):
                 return self._show_artists_by_song_count
             case "stats_artists_by_duration":
                 return self._show_artists_by_duration
+            case "stats_tags_by_song_count":
+                return self._show_tags_by_song_count
+            case "stats_tags_by_duration":
+                return self._show_tags_by_duration
             case "stats_countries_by_song_count":
                 return self._show_artists_countries_by_song_count
             case "stats_countries_by_duration":

@@ -2,7 +2,7 @@
 General-purpose math functions.
 """
 
-from typing import Literal, overload
+lazy from typing import Literal, overload
 
 
 def to_percentage_dict(data: dict[str, float], pretty: bool = True) -> dict[str, float]:
@@ -16,20 +16,21 @@ def to_percentage_dict(data: dict[str, float], pretty: bool = True) -> dict[str,
     Returns:
         dict[str, float]: Dictionary of items with values converted to percentages.
     """
-    total = sum(data.values())
+    data_copy = data.copy()
+    total = sum(data_copy.values())
     if total == 0:
-        return {key: 0 for key in data}
+        return {key: 0 for key in data_copy}
 
-    for k in list(data.keys()):
-        v = data[k]
+    for k in list(data_copy.keys()):
+        v = data_copy[k]
         percentage_v = v / total * 100
         if pretty:
             new_key = f"{k} ({v}/{total})"
-            data[new_key] = percentage_v
-            del data[k]
+            data_copy[new_key] = percentage_v
+            del data_copy[k]
         else:
-            data[k] = percentage_v
-    return data
+            data_copy[k] = percentage_v
+    return data_copy
 
 
 def microseconds_to_seconds(microseconds: int) -> int:
