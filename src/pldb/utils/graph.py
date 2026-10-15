@@ -81,13 +81,13 @@ def make_world_map(
     language: Language,
     as_percentage: bool = True,
 ) -> World:
-    area_names = language.get_isocountries_dict()
-    World.set_countries(area_names, clear=True)
-
     displayed_data = data.copy()
+
     total = sum(displayed_data.values())
+    area_names = language.get_isocountries_dict()
     for code, value in displayed_data.items():
         area_names[code] += f" ({value}/{total})"
+    World.set_countries(area_names, clear=True)
 
     chart = World(title=title)
 

@@ -1,19 +1,19 @@
-import tkinter as tk
-from tkinter import ttk
+lazy import tkinter as tk
 lazy from collections.abc import Callable
+lazy from tkinter import ttk
 lazy from typing import ClassVar
 
-from sqlalchemy.orm import Session
+lazy from sqlalchemy.orm import Session
 
-from ...database.engine import engine
-from ...database.models import Song
-from ...utils.fonts import get_system_font
-from ..widgets.graph import GraphWidget
+lazy from ...database.engine import engine
+lazy from ...database.models import Song
 lazy from ...database.repositories.albums import get_album, get_all_albums
 lazy from ...database.repositories.playlists import get_all_playlists, get_playlist
 lazy from ...database.repositories.songs import get_all_songs_set
 lazy from ...lang import Language
+lazy from ...utils.fonts import get_system_font
 lazy from ...utils.graph import make_hbar_ranking, make_pie, make_world_map
+lazy from ..widgets.graph import GraphWidget
 
 
 class StatsView(ttk.Frame):

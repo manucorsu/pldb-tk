@@ -1,14 +1,13 @@
-import tkinter as tk
-from tkinter import ttk
+lazy import tkinter as tk
+lazy from tkinter import ttk
 
 lazy from sqlalchemy.orm import Session
-
-lazy from pldb.utils.fonts import get_system_font
 
 lazy from ...constants import APP_NAME, APP_VERSION
 lazy from ...database.engine import engine
 lazy from ...database.repositories.config import get_config_or_create
 lazy from ...lang import Language
+lazy from ...utils.fonts import get_system_font
 lazy from ..dialogs.language_select import LanguageSelectDialog
 lazy from ..dialogs.tags import TagsDialog
 lazy from ..widgets.graph_files import initialize_graph_html_storage

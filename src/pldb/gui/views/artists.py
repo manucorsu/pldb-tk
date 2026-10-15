@@ -1,17 +1,16 @@
-import tkinter as tk
-from collections.abc import Callable
-from tkinter import ttk
-from typing import cast
+lazy import tkinter as tk
+lazy from collections.abc import Callable
+lazy from tkinter import ttk
+lazy from typing import cast
 
-from sqlalchemy.orm import Session
+lazy from sqlalchemy.orm import Session
 
-from pldb.utils.fonts import get_system_font
-
-from ...database.engine import engine
-from ...database.models import Artist
-from ...database.repositories.artists import get_all_artists
-from ...lang import Language
-from ..dialogs.artist_add import ArtistAddDialog
+lazy from ...database.engine import engine
+lazy from ...database.models import Artist
+lazy from ...database.repositories.artists import get_all_artists
+lazy from ...lang import Language
+lazy from ...utils.fonts import get_system_font
+lazy from ..dialogs.artist_add import ArtistAddDialog
 
 
 class ArtistsView(ttk.Frame):

@@ -131,6 +131,17 @@ class Language:
         return self.__class__.get_all_builtin_tags(translating_instance=self)
 
     def get_isocountries_dict(self, reverse: bool = False) -> dict[str, str]:
+        """
+        If reverse is False, it returns a dictionary in the form `{code:name}`
+        If reverse is True, it returns a dictionary in the form `{name:code}`
+
+        Args:
+            reverse (bool): Whether to reverse the dictionary.
+
+        Returns:
+            dict[str, str]: The dictionary mapping ISO 3166-1 alpha-2 codes to
+                country names or vice versa.
+        """
         if reverse:
             return {
                 value: key.removeprefix("isocountry_")

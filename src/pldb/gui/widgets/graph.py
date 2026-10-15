@@ -1,13 +1,13 @@
-import io
-import tkinter as tk
-from tkinter import ttk
+lazy import io
+lazy import tkinter as tk
 lazy import webbrowser
+lazy from tkinter import ttk
 
-import resvg_py
-from PIL import Image, ImageTk
 lazy import pygal
+lazy import resvg_py
 lazy from lxml import etree
 lazy from lxml.etree import Element as LxmlElement
+lazy from PIL import Image, ImageTk
 
 lazy from ...lang import Language
 lazy from .graph_files import create_graph_html_file
@@ -18,7 +18,7 @@ class GraphWidget(ttk.Frame):
     A Pygal graph rendered statically as a PNG.
 
     The graph can also be opened interactively in the user's
-    default web browser.
+    default web browser using the provided button.
     """
 
     def __init__(

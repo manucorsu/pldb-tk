@@ -1,20 +1,20 @@
-import tkinter as tk
-from collections.abc import Callable
-from tkinter import ttk
-from typing import cast
+lazy import tkinter as tk
+lazy from collections.abc import Callable
+lazy from tkinter import ttk
+lazy from typing import cast
 
-from PIL import Image, ImageTk
-from sqlalchemy.orm import Session
+lazy from PIL import Image, ImageTk
+lazy from sqlalchemy.orm import Session
 
-from pldb.utils.fonts import get_system_font
+lazy from pldb.utils.fonts import get_system_font
 
-from ...database.engine import engine
-from ...database.models import Song
-from ...database.repositories.albums import get_album, get_all_albums
-from ...lang import Language
-from ..dialogs.album_edit import AlbumEditDialog
-from ..dialogs.song_edit import SongEditDialog
-from ..widgets.country_flag import CountryFlag
+lazy from ...database.engine import engine
+lazy from ...database.models import Song
+lazy from ...database.repositories.albums import get_album, get_all_albums
+lazy from ...lang import Language
+lazy from ..dialogs.album_edit import AlbumEditDialog
+lazy from ..dialogs.song_edit import SongEditDialog
+lazy from ..widgets.country_flag import CountryFlag
 
 
 class AlbumsView(ttk.Frame):
