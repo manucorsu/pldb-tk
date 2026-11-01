@@ -36,6 +36,9 @@ reportUnusedCallResult = false
 ignore = ["alembic"]
 pythonVersion = "3.15"
 
+[tool.uv]
+managed = false
+
 [project.optional-dependencies]
 dev = [
     "basedpyright>=1.40.2",

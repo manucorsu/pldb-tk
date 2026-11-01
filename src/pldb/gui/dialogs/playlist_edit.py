@@ -1,17 +1,17 @@
-import tkinter as tk
-from collections.abc import Callable
-from tkinter import messagebox, ttk
+lazy import tkinter as tk
+lazy from collections.abc import Callable
+lazy from tkinter import messagebox, ttk
 
-from sqlalchemy.orm import Session
+lazy from sqlalchemy.orm import Session
 
-from ...database.engine import engine
-from ...database.models import Playlist
-from ...database.repositories.playlists import (
+lazy from ...database.engine import engine
+lazy from ...database.models import Playlist
+lazy from ...database.repositories.playlists import (
     create_playlist,
     delete_playlist,
     update_playlist,
 )
-from ...lang import Language
+lazy from ...lang import Language
 
 
 class PlaylistEditDialog(tk.Toplevel):

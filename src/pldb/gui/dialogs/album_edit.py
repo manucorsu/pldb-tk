@@ -1,17 +1,21 @@
-import tkinter as tk
-from collections.abc import Callable
-from tkinter import filedialog, messagebox, ttk
+lazy import tkinter as tk
+lazy from collections.abc import Callable
+lazy from tkinter import filedialog, messagebox, ttk
 
-import platformdirs
-from PIL import Image, ImageTk
-from sqlalchemy.orm import Session
+lazy import platformdirs
+lazy from PIL import Image, ImageTk
+lazy from sqlalchemy.orm import Session
 
-from ...database.engine import engine
-from ...database.models import Album, Artist
-from ...database.repositories.albums import create_album, delete_album, update_album
-from ...database.repositories.artists import get_all_artists
-from ...lang import Language
-from ...utils.fmt import none_if_empty
+lazy from ...database.engine import engine
+lazy from ...database.models import Album, Artist
+lazy from ...database.repositories.albums import (
+    create_album,
+    delete_album,
+    update_album,
+)
+lazy from ...database.repositories.artists import get_all_artists
+lazy from ...lang import Language
+lazy from ...utils.fmt import none_if_empty
 
 
 class AlbumEditDialog(tk.Toplevel):

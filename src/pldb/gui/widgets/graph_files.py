@@ -1,4 +1,3 @@
-lazy import logging
 lazy import shutil
 lazy import tempfile
 lazy import time
@@ -7,7 +6,7 @@ lazy from pathlib import Path
 lazy from ...constants import APP_NAME
 
 _GRAPH_SESSION_PREFIX = "graph-session-"
-_GRAPH_SESSION_RETENTION_SECONDS = 7 * 24 * 60 * 60
+_GRAPH_SESSION_RETENTION_SECONDS = 120 * 60 * 60
 _graph_session_directory: Path | None = None
 
 
@@ -51,6 +50,4 @@ def create_graph_html_file(html_bytes: bytes) -> Path:
     ) as file:
         file.write(html_bytes)
         path = Path(file.name)
-        logger = logging.getLogger(__name__)
-        logger.info(f"Wrote graph HTML to {path}")
         return path

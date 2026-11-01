@@ -1,5 +1,5 @@
-import platform
-from typing import Literal
+lazy import platform
+lazy from typing import Literal
 
 
 def get_system_font() -> Literal["System", "Segoe UI"]:

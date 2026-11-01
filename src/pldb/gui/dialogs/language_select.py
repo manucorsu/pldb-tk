@@ -1,7 +1,7 @@
-import tkinter as tk
-from tkinter import ttk
+lazy import tkinter as tk
+lazy from tkinter import ttk
 
-from ...lang import AVAILABLE_LANGUAGES, Language
+lazy from ...lang import AVAILABLE_LANGUAGES, Language
 
 
 class LanguageSelectDialog(tk.Toplevel):

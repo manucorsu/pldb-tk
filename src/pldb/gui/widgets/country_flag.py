@@ -1,8 +1,8 @@
 import tkinter as tk
-from pathlib import Path
 from tkinter import ttk
+lazy from pathlib import Path
 
-from PIL import Image, ImageTk
+lazy from PIL import Image, ImageTk
 
 
 class CountryFlag(ttk.Label):

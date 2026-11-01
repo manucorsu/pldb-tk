@@ -1,20 +1,20 @@
 import tkinter as tk
-from collections.abc import Callable
-from tkinter import messagebox, ttk
-from typing import cast
+lazy from collections.abc import Callable
+lazy from tkinter import messagebox, ttk
+lazy from typing import cast
 
-from sqlalchemy.orm import Session
+lazy from sqlalchemy.orm import Session
 
-from ...database.engine import engine
-from ...database.models import Tag
-from ...database.repositories.tags import (
+lazy from ...database.engine import engine
+lazy from ...database.models import Tag
+lazy from ...database.repositories.tags import (
     create_tag,
     delete_tag,
     get_all_tags,
     tag_name_exists,
     update_tag,
 )
-from ...lang import Language
+lazy from ...lang import Language
 
 
 class TagEditDialog(tk.Toplevel):

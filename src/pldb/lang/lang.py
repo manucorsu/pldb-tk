@@ -1,8 +1,8 @@
-import json
-import warnings
-from collections.abc import Sequence
-from pathlib import Path
-from typing import final, override
+lazy import json
+lazy import warnings
+lazy from collections.abc import Sequence
+lazy from pathlib import Path
+lazy from typing import final, override
 
 
 def get_path(lang_code: str) -> Path:
