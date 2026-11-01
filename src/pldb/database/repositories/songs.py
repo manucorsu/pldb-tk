@@ -15,6 +15,7 @@ def get_all_songs_set(session: Session) -> set[Song]:
     return set(
         session.scalars(
             select(Song).options(
+                selectinload(Song.album),
                 selectinload(Song.artist_links).selectinload(SongArtist.artist),
                 selectinload(Song.tags),
             )

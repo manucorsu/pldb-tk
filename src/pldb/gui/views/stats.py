@@ -12,7 +12,12 @@ lazy from ...database.repositories.playlists import get_all_playlists, get_playl
 lazy from ...database.repositories.songs import get_all_songs_set
 lazy from ...lang import Language
 lazy from ...utils.fonts import get_system_font
-lazy from ...utils.graph import make_hbar_ranking, make_pie, make_world_map
+lazy from ...utils.graph import (
+    make_hbar_ranking,
+    make_pie,
+    make_world_map,
+    make_year_dateline,
+)
 lazy from ..widgets.graph import GraphWidget
 
 
@@ -35,6 +40,8 @@ class StatsView(ttk.Frame):
         "stats_tags_by_duration",
         "stats_countries_by_song_count",
         "stats_countries_by_duration",
+        "stats_years_by_song_count",
+        "stats_years_by_duration",
         "stats_compare_sets",
     )
     _comparison_metric_keys: ClassVar[tuple[str, ...]] = (
@@ -371,6 +378,50 @@ class StatsView(ttk.Frame):
             GraphWidget(self._result_frame, chart, self._language)
         )
 
+    def _show_years_by_song_count(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[int, float] = {}
+
+        for song in song_set:
+            year = song.album.year
+            if year is not None:
+                data[year] = data.get(year, 0) + 1
+
+        chart = make_year_dateline(
+            title=self._language.get_composite_phrase(
+                keys=["stats_years_by_song_count", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            data=dict(sorted(data.items())),
+        )
+
+        return self.display_result(
+            GraphWidget(self._result_frame, chart, self._language)
+        )
+
+    def _show_years_by_duration(self) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        data: dict[int, float] = {}
+
+        for song in song_set:
+            year = song.album.year
+            if year is not None:
+                data[year] = data.get(year, 0) + song.duration
+
+        chart = make_year_dateline(
+            title=self._language.get_composite_phrase(
+                keys=["stats_years_by_duration", "in_song_set"],
+                after=f": {set_label}",
+            ),
+            data=dict(sorted(data.items())),
+        )
+
+        return self.display_result(
+            GraphWidget(self._result_frame, chart, self._language)
+        )
+
     def _get_graphing_method(self, metric_key: str) -> Callable[[], None]:
         match metric_key:
             case "stats_artists_by_song_count":
@@ -385,6 +436,10 @@ class StatsView(ttk.Frame):
                 return self._show_artists_countries_by_song_count
             case "stats_countries_by_duration":
                 return self._show_artists_countries_by_duration
+            case "stats_years_by_song_count":
+                return self._show_years_by_song_count
+            case "stats_years_by_duration":
+                return self._show_years_by_duration
             case _:
                 return self._show_placeholder
 

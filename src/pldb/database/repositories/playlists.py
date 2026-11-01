@@ -15,6 +15,9 @@ def get_playlist(session: Session, playlist_id: int) -> Playlist | None:
         .options(
             selectinload(Playlist.song_links)
             .selectinload(PlaylistSong.song)
+            .selectinload(Song.album),
+            selectinload(Playlist.song_links)
+            .selectinload(PlaylistSong.song)
             .selectinload(Song.artist_links)
             .selectinload(SongArtist.artist),
             selectinload(Playlist.song_links)

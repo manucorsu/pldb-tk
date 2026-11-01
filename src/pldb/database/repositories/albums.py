@@ -26,6 +26,7 @@ def get_album(session: Session, album_id: int) -> Album | None:
         .where(Album.id == album_id)
         .options(
             selectinload(Album.main_artist),
+            selectinload(Album.songs).selectinload(Song.album),
             selectinload(Album.songs)
             .selectinload(Song.artist_links)
             .selectinload(SongArtist.artist),

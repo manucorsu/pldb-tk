@@ -367,6 +367,8 @@
     "stats_tags_by_duration": "Song tags by songs' duration",
     "stats_tags_by_song_count": "Song tags by song count",
     "stats_title": "Stats",
+    "stats_years_by_duration": "Years by songs' duration",
+    "stats_years_by_song_count": "Years by song count",
     "sum_of_durations_pct": "Sum of durations (%)",
     "tag_acid": "Acid",
     "tag_acid_jazz": "Acid jazz",

@@ -2,6 +2,8 @@
 Functions that make pygal graphs.
 """
 
+lazy from datetime import UTC, date, datetime
+
 lazy import pygal
 lazy from pygal.style import DefaultStyle, Style
 lazy from pygal_maps_world import World
@@ -116,4 +118,44 @@ def make_hbar_ranking(
     chart.value_formatter = percentage_formatter
     for k, v in displayed_data.items():
         chart.add(k, v)
+    return chart
+
+
+def make_year_dateline(
+    title: str,
+    data: dict[int, float],
+) -> pygal.DateLine:
+    """
+    Creates a pygal DateLine chart and returns it (without rendering it).
+
+    pygal will receive the data as a list of tuples in the form `(date(k, 1, 1, tzinfo=UTC), v)`.
+
+    Args:
+        title (str): Title for the chart
+        data (dict[int, float]): Dictionary of items to add to the chart. Keys are years, values their... values.
+    Returns:
+        pygal.DateLine: DateLine chart
+    """
+    chart = pygal.DateLine(title=title, x_label_rotation=20)
+    year_values = sorted(data.items())
+    first_decade = 0
+    if year_values:
+        first_decade = year_values[0][0] // 10 * 10
+        last_year = year_values[-1][0]
+        last_decade = -(-last_year // 10) * 10
+
+        def format_year(value: date) -> str:
+            return str(value.year)
+
+        chart.x_labels = [
+            date(year, 1, 1) for year in range(first_decade, last_decade + 1, 10)
+        ]
+        chart.x_value_formatter = format_year
+        chart.xrange = (
+            datetime(first_decade, 1, 1, tzinfo=UTC).timestamp(),
+            datetime(last_decade, 1, 1, tzinfo=UTC).timestamp(),
+        )
+
+    values = [(date(year, 1, 1), value) for year, value in year_values]
+    chart.add(title, values)
     return chart
