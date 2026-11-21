@@ -3,7 +3,7 @@ All AI agents must adhere to the following rules:
 1. Do not install any additional dependencies that aren't already declared in `pyproject.toml` without permission. If a dependency that is declared in `pyproject.toml` is missing, use `pip install -e .[dev]` with the venv activated.
 2. Do not run any type checking, linting or formatting tools independently: Use the provided `check` script by running `check` with the venv activated
 3. Language conventions:
-    - Language keys must be unique and in snake_case.
+    - Language keys must be unique and in `snake_case`.
     - Keys prefixed `tag_` are reserved for **builtin tags**. Do not use them for anything else, including tags-related UI text.
     - Keys prefixed with `isocountry_` are reserved for **ISO country names** and you are **forbidden** from modifying them.
     - Avoid making redundant pairs. For example, instead of using `album_name` and `playlist_name`, (all would map to `"Name"` in English), make a single key called `name`. Adhere to this pattern for all potentially reusable keys.

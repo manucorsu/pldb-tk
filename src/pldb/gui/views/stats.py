@@ -11,6 +11,7 @@ lazy from ...database.repositories.albums import get_album, get_all_albums
 lazy from ...database.repositories.playlists import get_all_playlists, get_playlist
 lazy from ...database.repositories.songs import get_all_songs_set
 lazy from ...lang import Language
+lazy from ...utils.fmt import format_split_duration
 lazy from ...utils.fonts import get_system_font
 lazy from ...utils.graph import (
     make_hbar_ranking,
@@ -18,7 +19,10 @@ lazy from ...utils.graph import (
     make_world_map,
     make_year_dateline,
 )
+lazy from ...utils.maths import split_duration
+lazy from ..widgets.country_flag import CountryFlag
 lazy from ..widgets.graph import GraphWidget
+lazy from ..widgets.graph_or_ranking import GraphOrRankingWidget
 
 
 class StatsView(ttk.Frame):
@@ -33,7 +37,7 @@ class StatsView(ttk.Frame):
     _selected_metric: tk.StringVar
     _comparison_metric: tk.StringVar
     _source_ids: dict[str, str]
-    _result: GraphWidget | ttk.Label | None
+    _result: GraphWidget | GraphOrRankingWidget | ttk.Label | None
 
     _metric_keys: ClassVar[tuple[str, ...]] = (
         "stats_artists_by_song_count",
@@ -361,17 +365,20 @@ class StatsView(ttk.Frame):
         assert self._source_a is not None
         set_label, song_set = self.get_selected_song_set(self._source_a)
         data: dict[str, float] = {}
+        ranking_data: dict[str, float] = {}
 
         for song in song_set:
             song_main_artist = song.get_artists()[0]
             country = song_main_artist.country_code
-            if country is not None:
+            ranking_country = country or ""
+            ranking_data[ranking_country] = ranking_data.get(ranking_country, 0) + 1
+            if country:
                 if country in data:
                     data[country] += 1
                 else:
                     data[country] = 1
 
-            # Artists with no country code are ignored
+            # Artists with no country code are omitted from the map.
 
         chart = make_world_map(
             title=self._language.get_composite_phrase(
@@ -385,24 +392,39 @@ class StatsView(ttk.Frame):
         )
 
         return self.display_result(
-            GraphWidget(self._result_frame, chart, self._language)
+            GraphOrRankingWidget(
+                self._result_frame,
+                chart,
+                ranking_data,
+                self._language,
+                label_header=self._language.get_phrase("country"),
+                value_header=self._language.get_phrase("song_count"),
+                label_formatter=self._format_country_label,
+                value_formatter=lambda value: str(int(value)),
+                item_widget_factory=lambda parent, code: CountryFlag(parent, code),
+            )
         )
 
     def _show_artists_countries_by_duration(self) -> None:
         assert self._source_a is not None
         set_label, song_set = self.get_selected_song_set(self._source_a)
         data: dict[str, float] = {}
+        ranking_data: dict[str, float] = {}
 
         for song in song_set:
             song_main_artist = song.get_artists()[0]
             country = song_main_artist.country_code
-            if country is not None:
+            ranking_country = country or ""
+            ranking_data[ranking_country] = (
+                ranking_data.get(ranking_country, 0) + song.duration
+            )
+            if country:
                 if country in data:
                     data[country] += song.duration
                 else:
                     data[country] = song.duration
 
-            # Artists with no country code are ignored
+            # Artists with no country code are omitted from the map.
 
         chart = make_world_map(
             title=self._language.get_composite_phrase(
@@ -416,8 +438,26 @@ class StatsView(ttk.Frame):
         )
 
         return self.display_result(
-            GraphWidget(self._result_frame, chart, self._language)
+            GraphOrRankingWidget(
+                self._result_frame,
+                chart,
+                ranking_data,
+                self._language,
+                label_header=self._language.get_phrase("country"),
+                value_header=self._language.get_phrase("sum_of_durations"),
+                label_formatter=self._format_country_label,
+                value_formatter=lambda value: format_split_duration(
+                    *split_duration(int(value), "hh:mm:ss")
+                ),
+                item_widget_factory=lambda parent, code: CountryFlag(parent, code),
+            )
         )
+
+    def _format_country_label(self, code: str) -> str:
+        if not code:
+            return self._language.get_phrase("unknown")
+        name = self._language.get_isocountry_name(code)
+        return code.upper() if len(name) >= 12 else name
 
     def _show_years_by_song_count(self) -> None:
         assert self._source_a is not None
@@ -484,8 +524,10 @@ class StatsView(ttk.Frame):
             case _:
                 return self._show_placeholder
 
-    def display_result(self, result: GraphWidget | ttk.Label) -> None:
-        """Replace the output with either a graph widget or a simple result label."""
+    def display_result(
+        self, result: GraphWidget | GraphOrRankingWidget | ttk.Label
+    ) -> None:
+        """Replace the output with a stats result widget."""
         if self._result is not None:
             self._result.pack_forget()
         self._result = result
