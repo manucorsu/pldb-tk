@@ -10,7 +10,7 @@ lazy from pygal_maps_world import World
 
 lazy from pldb.lang import Language
 
-lazy from .fmt import percentage_formatter
+lazy from .fmt import percentage_formatter, year_from_date_formatter
 lazy from .maths import to_percentage_dict
 
 
@@ -137,25 +137,27 @@ def make_year_dateline(
         pygal.DateLine: DateLine chart
     """
     chart = pygal.DateLine(title=title, x_label_rotation=20)
-    year_values = sorted(data.items())
-    first_decade = 0
-    if year_values:
-        first_decade = year_values[0][0] // 10 * 10
-        last_year = year_values[-1][0]
+    if data:
+        first_year = min(data)
+        last_year = max(data)
+        first_decade = first_year // 10 * 10
         last_decade = -(-last_year // 10) * 10
-
-        def format_year(value: date) -> str:
-            return str(value.year)
 
         chart.x_labels = [
             date(year, 1, 1) for year in range(first_decade, last_decade + 1, 10)
         ]
-        chart.x_value_formatter = format_year
+        chart.x_value_formatter = year_from_date_formatter
         chart.xrange = (
             datetime(first_decade, 1, 1, tzinfo=UTC).timestamp(),
             datetime(last_decade, 1, 1, tzinfo=UTC).timestamp(),
         )
 
-    values = [(date(year, 1, 1), value) for year, value in year_values]
+        values = [
+            (date(year, 1, 1), data.get(year, 0))
+            for year in range(first_year, last_year + 1)
+        ]
+    else:
+        values = []
+
     chart.add(title, values)
     return chart

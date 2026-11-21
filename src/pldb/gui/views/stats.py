@@ -25,6 +25,8 @@ class StatsView(ttk.Frame):
     _language: Language
     _source_a: ttk.Combobox | None
     _source_b: ttk.Combobox | None
+    _year_metrics_frame: ttk.Frame | None
+    _compare_sets_button: ttk.Radiobutton | None
     _comparison_source_frame: ttk.Frame | None
     _comparison_frame: ttk.LabelFrame | None
     _result_frame: ttk.LabelFrame
@@ -56,6 +58,8 @@ class StatsView(ttk.Frame):
         self._language = language
         self._source_a = None
         self._source_b = None
+        self._year_metrics_frame = None
+        self._compare_sets_button = None
         self._comparison_source_frame = None
         self._comparison_frame = None
         self._source_ids = {}
@@ -127,20 +131,42 @@ class StatsView(ttk.Frame):
         self._source_b.pack(fill=tk.X, padx=8, pady=(0, 8))
         self._source_b.current(0)
         self._source_ids = {label: source_id for label, source_id in sources.items()}
+        self._source_a.bind("<<ComboboxSelected>>", self._source_changed)
 
     def _build_metric_controls(self, parent: ttk.Frame) -> None:
         metric_box = ttk.LabelFrame(
             parent, text=self._language.get_phrase("stats_measure")
         )
         metric_box.pack(fill=tk.X)
-        for key in self._metric_keys:
+        year_metric_keys = (
+            "stats_years_by_song_count",
+            "stats_years_by_duration",
+        )
+        self._year_metrics_frame = ttk.Frame(metric_box)
+        for key in year_metric_keys:
             ttk.Radiobutton(
-                metric_box,
+                self._year_metrics_frame,
                 text=self._language.get_phrase(key),
                 value=key,
                 variable=self._selected_metric,
                 command=self._metric_changed,
             ).pack(anchor="w", padx=8, pady=3)
+
+        for key in self._metric_keys:
+            if key in year_metric_keys:
+                if key == year_metric_keys[0]:
+                    self._year_metrics_frame.pack(fill=tk.X)
+                continue
+            button = ttk.Radiobutton(
+                metric_box,
+                text=self._language.get_phrase(key),
+                value=key,
+                variable=self._selected_metric,
+                command=self._metric_changed,
+            )
+            button.pack(anchor="w", padx=8, pady=3)
+            if key == "stats_compare_sets":
+                self._compare_sets_button = button
 
         self._comparison_frame = ttk.LabelFrame(
             metric_box, text=self._language.get_phrase("stats_comparison_measure")
@@ -153,6 +179,21 @@ class StatsView(ttk.Frame):
                 variable=self._comparison_metric,
                 command=self._get_graphing_method(key),
             ).pack(anchor="w", padx=8, pady=3)
+
+    def _source_changed(self, _event: tk.Event) -> None:
+        assert self._source_a is not None
+        assert self._year_metrics_frame is not None
+        assert self._compare_sets_button is not None
+
+        source_id = self._source_ids[self._source_a.get()]
+        if source_id.startswith("album:"):
+            self._year_metrics_frame.pack_forget()
+            if self._selected_metric.get().startswith("stats_years_by_"):
+                self._selected_metric.set("stats_artists_by_song_count")
+        else:
+            self._year_metrics_frame.pack(fill=tk.X, before=self._compare_sets_button)
+
+        self._metric_changed()
 
     def _load_sources(self) -> dict[str, str]:
         with Session(engine) as session:

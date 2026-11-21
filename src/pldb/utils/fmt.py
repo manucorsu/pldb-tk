@@ -2,6 +2,8 @@
 Functions that format data for display.
 """
 
+lazy from datetime import date
+
 
 def percentage_formatter(x: float, round_to: int = 2) -> str:
     """
@@ -54,3 +56,10 @@ def format_split_duration(hh: int, mm: int, ss: int) -> str:
     if hh > 0:
         return f"{hh:02d}:{mm:02d}:{ss:02d}"
     return f"{mm:02d}:{ss:02d}"
+
+
+def year_from_date_formatter(value: date) -> str:
+    """
+    Formats a date object to return only the year as a string.
+    """
+    return str(value.year)
