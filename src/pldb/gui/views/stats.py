@@ -20,9 +20,11 @@ lazy from ...utils.graph import (
     make_year_dateline,
 )
 lazy from ...utils.maths import split_duration
-lazy from ..widgets.country_flag import CountryFlag
+lazy from ..widgets.country_flag import get_country_flag_image
 lazy from ..widgets.graph import GraphWidget
 lazy from ..widgets.graph_or_ranking import GraphOrRankingWidget
+
+_MAX_LABEL_LENGTH = 30
 
 
 class StatsView(ttk.Frame):
@@ -261,9 +263,12 @@ class StatsView(ttk.Frame):
         assert self._source_a is not None
         set_label, song_set = self.get_selected_song_set(self._source_a)
         data: dict[str, float] = {}
+        artist_countries: dict[str, str | None] = {}
 
         for song in song_set:
-            song_main_artist = song.get_artists_strs()[0]
+            artist = song.get_artists()[0]
+            song_main_artist = artist.name
+            artist_countries.setdefault(song_main_artist, artist.country_code)
             if song_main_artist in data:
                 data[song_main_artist] += 1
             else:
@@ -279,15 +284,32 @@ class StatsView(ttk.Frame):
             as_percentage=True,
         )
 
-        return self.display_result(GraphWidget(self._result_frame, pie, self._language))
+        return self.display_result(
+            GraphOrRankingWidget(
+                self._result_frame,
+                pie,
+                data,
+                self._language,
+                label_header=self._language.get_phrase("artist").title(),
+                value_header=self._language.get_phrase("song_count"),
+                label_formatter=self._truncate_str,
+                value_formatter=lambda value: str(int(value)),
+                item_image_factory=lambda parent, name: get_country_flag_image(
+                    parent, artist_countries.get(name) or ""
+                ),
+            )
+        )
 
     def _show_artists_by_duration(self) -> None:
         assert self._source_a is not None
         set_label, song_set = self.get_selected_song_set(self._source_a)
         data: dict[str, float] = {}
+        artist_countries: dict[str, str | None] = {}
 
         for song in song_set:
-            song_main_artist = song.get_artists_strs()[0]
+            artist = song.get_artists()[0]
+            song_main_artist = artist.name
+            artist_countries.setdefault(song_main_artist, artist.country_code)
             if song_main_artist in data:
                 data[song_main_artist] += song.duration
             else:
@@ -303,7 +325,23 @@ class StatsView(ttk.Frame):
             as_percentage=True,
         )
 
-        return self.display_result(GraphWidget(self._result_frame, pie, self._language))
+        return self.display_result(
+            GraphOrRankingWidget(
+                self._result_frame,
+                pie,
+                data,
+                self._language,
+                label_header=self._language.get_phrase("artist").title(),
+                value_header=self._language.get_phrase("sum_of_durations"),
+                label_formatter=self._truncate_str,
+                value_formatter=lambda value: format_split_duration(
+                    *split_duration(int(value), "hh:mm:ss")
+                ),
+                item_image_factory=lambda parent, name: get_country_flag_image(
+                    parent, artist_countries.get(name) or ""
+                ),
+            )
+        )
 
     def _show_tags_by_song_count(self) -> None:
         assert self._source_a is not None
@@ -401,7 +439,9 @@ class StatsView(ttk.Frame):
                 value_header=self._language.get_phrase("song_count"),
                 label_formatter=self._format_country_label,
                 value_formatter=lambda value: str(int(value)),
-                item_widget_factory=lambda parent, code: CountryFlag(parent, code),
+                item_image_factory=lambda parent, code: get_country_flag_image(
+                    parent, code
+                ),
             )
         )
 
@@ -449,7 +489,9 @@ class StatsView(ttk.Frame):
                 value_formatter=lambda value: format_split_duration(
                     *split_duration(int(value), "hh:mm:ss")
                 ),
-                item_widget_factory=lambda parent, code: CountryFlag(parent, code),
+                item_image_factory=lambda parent, code: get_country_flag_image(
+                    parent, code
+                ),
             )
         )
 
@@ -457,7 +499,15 @@ class StatsView(ttk.Frame):
         if not code:
             return self._language.get_phrase("unknown")
         name = self._language.get_isocountry_name(code)
-        return code.upper() if len(name) >= 12 else name
+        return code.upper() if len(name) >= _MAX_LABEL_LENGTH else name
+
+    def _truncate_str(self, text: str, max_length: int | None = None) -> str:
+        """Truncate a string to a maximum length, adding ellipsis if necessary."""
+        if max_length is None:
+            max_length = _MAX_LABEL_LENGTH
+        if len(text) <= max_length:
+            return text
+        return text[: max_length - 1] + "\u2026"  # Ellipsis character
 
     def _show_years_by_song_count(self) -> None:
         assert self._source_a is not None
