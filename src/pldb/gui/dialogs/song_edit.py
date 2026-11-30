@@ -27,6 +27,8 @@ class SongEditDialog(tk.Toplevel):
     _album_id: int
     _title: tk.StringVar
     _note: tk.StringVar
+    _song_language: ttk.Combobox
+    _song_language_codes: tuple[str | None, ...]
     _minutes: tk.StringVar
     _seconds: tk.StringVar
     _disc_number: tk.StringVar
@@ -68,6 +70,20 @@ class SongEditDialog(tk.Toplevel):
         self.transient(parent)
         self._title = tk.StringVar(value=song.title if song else "")
         self._note = tk.StringVar(value=song.note if song and song.note else "")
+        self._song_language_codes = (
+            None,
+            *(
+                key.removeprefix("lang_")
+                for key, _ in sorted(
+                    (
+                        (key, value)
+                        for key, value in language.get_ldict_copy().items()
+                        if key.startswith("lang_")
+                    ),
+                    key=lambda item: item[1].casefold(),
+                )
+            ),
+        )
         duration = song.duration if song else 0
         self._minutes = tk.StringVar(value=str(duration // 60))
         self._seconds = tk.StringVar(value=str(duration % 60))
@@ -120,6 +136,32 @@ class SongEditDialog(tk.Toplevel):
         ttk.Entry(self, textvariable=self._note, width=28).grid(
             row=next_row, column=1, padx=(6, 12), pady=6, sticky="ew"
         )
+        next_row += 1
+        language_labels = (
+            self._language.get_phrase("instrumental"),
+            *(
+                self._language.get_phrase(f"lang_{code}")
+                for code in self._song_language_codes[1:]
+            ),
+        )
+        ttk.Label(self, text=self._language.get_phrase("language").capitalize()).grid(
+            row=next_row, column=0, padx=(12, 6), pady=6, sticky="w"
+        )
+        self._song_language = ttk.Combobox(
+            self,
+            state="readonly",
+            values=language_labels,
+            width=32,
+        )
+        self._song_language.grid(
+            row=next_row, column=1, padx=(6, 12), pady=6, sticky="ew"
+        )
+        selected_language = self._song.language if self._song else None
+        try:
+            selected_index = self._song_language_codes.index(selected_language)
+        except ValueError:
+            selected_index = 0
+        self._song_language.current(selected_index)
         next_row += 1
         with Session(engine) as session:
             artists = get_all_artists(session)
@@ -389,6 +431,7 @@ class SongEditDialog(tk.Toplevel):
                         self._note.get().strip() or None,
                         disc_number,
                         track_number,
+                        self._song_language_codes[self._song_language.current()],
                     )
                     song_id = song.id
                     for playlist_id, variable in self._playlist_variables.items():
@@ -404,6 +447,7 @@ class SongEditDialog(tk.Toplevel):
                         self._note.get().strip() or None,
                         disc_number,
                         track_number,
+                        self._song_language_codes[self._song_language.current()],
                     )
                 update_song_artists_and_tags(
                     session,

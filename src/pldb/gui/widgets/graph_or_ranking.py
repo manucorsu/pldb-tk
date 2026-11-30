@@ -19,8 +19,9 @@ class GraphOrRankingWidget(ttk.Frame):
     _label_formatter: Callable[[str], str]
     _value_formatter: Callable[[float], str]
     _item_image_factory: Callable[[tk.Misc, str], ImageTk.PhotoImage | None] | None
+    _graph_factory: Callable[[], pygal.AnyGraph] | None
     _mode: ttk.Combobox
-    _graph_widget: GraphWidget
+    _graph_widget: GraphWidget | None
     _ranking_view: ttk.Frame | None
     _tree: ttk.Treeview | None
     _item_images: dict[str, ImageTk.PhotoImage]
@@ -28,7 +29,7 @@ class GraphOrRankingWidget(ttk.Frame):
     def __init__(
         self,
         parent: tk.Misc,
-        graph: pygal.AnyGraph,
+        graph_factory: Callable[[], pygal.AnyGraph],
         data: dict[str, float],
         language: Language,
         label_header: str,
@@ -49,6 +50,8 @@ class GraphOrRankingWidget(ttk.Frame):
         self._item_image_factory = item_image_factory
         self._item_images = {}
         self._tree = None
+        self._graph_factory = graph_factory
+        self._graph_widget = None
 
         mode_frame = ttk.Frame(self)
         mode_frame.pack(fill=tk.X, padx=12, pady=(8, 0))
@@ -59,8 +62,8 @@ class GraphOrRankingWidget(ttk.Frame):
             mode_frame,
             state="readonly",
             values=(
-                language.get_phrase("stats_graph"),
                 language.get_phrase("table"),
+                language.get_phrase("stats_graph"),
             ),
             width=18,
         )
@@ -68,9 +71,8 @@ class GraphOrRankingWidget(ttk.Frame):
         self._mode.pack(side=tk.LEFT)
         self._mode.bind("<<ComboboxSelected>>", self._mode_changed)
 
-        self._graph_widget = GraphWidget(self, graph, language)
-        self._graph_widget.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
-        self._ranking_view = None
+        self._ranking_view = self._build_ranking_view()
+        self._ranking_view.pack(fill=tk.BOTH, expand=True)
 
     def _build_ranking_view(self) -> ttk.Frame:
         view = ttk.Frame(self)
@@ -100,7 +102,6 @@ class GraphOrRankingWidget(ttk.Frame):
             columns=("value", "percentage"),
             show="tree headings",
             selectmode="none",
-            
         )
         self._tree = tree
         tree.heading("#0", text=self._label_header, anchor=tk.CENTER)
@@ -186,11 +187,18 @@ class GraphOrRankingWidget(ttk.Frame):
 
     def _mode_changed(self, _event: tk.Event) -> None:
         if self._mode.current() == 0:
-            if self._ranking_view is not None:
-                self._ranking_view.pack_forget()
-            self._graph_widget.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
-        else:
-            self._graph_widget.pack_forget()
+            if self._graph_widget is not None:
+                self._graph_widget.pack_forget()
             if self._ranking_view is None:
                 self._ranking_view = self._build_ranking_view()
             self._ranking_view.pack(fill=tk.BOTH, expand=True)
+        else:
+            if self._ranking_view is not None:
+                self._ranking_view.pack_forget()
+            if self._graph_widget is None:
+                assert self._graph_factory is not None
+                self._graph_widget = GraphWidget(
+                    self, self._graph_factory(), self._language
+                )
+                self._graph_factory = None
+            self._graph_widget.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)

@@ -42,6 +42,9 @@ class Song(Base):
         secondary="song_tags",
         back_populates="songs",
     )
+
+    language: Mapped[str | None] = mapped_column(nullable=True, default=None)
+
     __table_args__: Any = (  # pyright: ignore[reportExplicitAny, reportAny]
         CheckConstraint("duration > 0", name="duration_positive"),
         CheckConstraint(

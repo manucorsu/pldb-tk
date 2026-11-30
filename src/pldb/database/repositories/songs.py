@@ -31,6 +31,7 @@ def create_song(
     note: str | None,
     disc_number: int,
     track_number: int,
+    language: str | None = None,
 ) -> Song:
     song = Song(
         album_id=album_id,
@@ -39,6 +40,7 @@ def create_song(
         note=note,
         disc_number=disc_number,
         track_number=track_number,
+        language=language,
     )
     session.add(song)
     session.commit()
@@ -53,6 +55,7 @@ def update_song(
     note: str | None,
     disc_number: int,
     track_number: int,
+    language: str | None = None,
 ) -> Song:
     song = session.get(Song, song_id)
     if song is None:
@@ -62,6 +65,7 @@ def update_song(
     song.note = note
     song.disc_number = disc_number
     song.track_number = track_number
+    song.language = language
     session.commit()
     return song
 
