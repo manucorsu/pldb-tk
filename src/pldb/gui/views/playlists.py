@@ -68,6 +68,15 @@ class PlaylistsView(ttk.Frame):
         self._playlist_list.heading("name", text=self._language.get_phrase("name"))
         self._playlist_list.column("name", minwidth=150, stretch=True)
         self._playlist_list.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(
+            playlist_frame,
+            orient=tk.VERTICAL,
+            command=cast(
+                Callable[..., tuple[float, float] | None], self._playlist_list.yview
+            ),
+        )
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self._playlist_list.configure(yscrollcommand=scrollbar.set)
         self._playlist_list.bind("<<TreeviewSelect>>", self._select_playlist)
         ttk.Button(
             playlist_frame,
@@ -97,6 +106,15 @@ class PlaylistsView(ttk.Frame):
         self._song_list.column("artists", minwidth=150, stretch=True)
         self._song_list.column("album", minwidth=150, stretch=True)
         self._song_list.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(
+            songs_frame,
+            orient=tk.VERTICAL,
+            command=cast(
+                Callable[..., tuple[float, float] | None], self._song_list.yview
+            ),
+        )
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self._song_list.configure(yscrollcommand=scrollbar.set)
         self._song_list.bind("<Double-1>", self._edit_song)
         buttons = ttk.Frame(songs_frame)
         buttons.grid(row=1, column=0, pady=8)

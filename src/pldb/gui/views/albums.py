@@ -91,6 +91,15 @@ class AlbumsView(ttk.Frame):
         self._album_list.column("artist", minwidth=130, stretch=True)
         self._album_list.column("year", width=70, stretch=False, anchor="center")
         self._album_list.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(
+            album_frame,
+            orient=tk.VERTICAL,
+            command=cast(
+                Callable[..., tuple[float, float] | None], self._album_list.yview
+            ),
+        )
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self._album_list.configure(yscrollcommand=scrollbar.set)
         self._album_list.bind("<<TreeviewSelect>>", self._select_album)
         ttk.Button(
             album_frame,
