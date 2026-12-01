@@ -144,6 +144,15 @@ class AlbumsView(ttk.Frame):
         self._song_list.column("artists", minwidth=200, stretch=True)
         self._song_list.column("duration", width=65, stretch=False, anchor="center")
         self._song_list.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(
+            songs_frame,
+            orient=tk.VERTICAL,
+            command=cast(
+                Callable[..., tuple[float, float] | None], self._song_list.yview
+            ),
+        )
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self._song_list.configure(yscrollcommand=scrollbar.set)
         self._song_list.bind("<Double-1>", self._edit_song)
         ttk.Button(
             songs_frame,
