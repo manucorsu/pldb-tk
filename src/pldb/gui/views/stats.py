@@ -162,8 +162,6 @@ class StatsView(ttk.Frame):
 
         for key in self._metric_keys:
             if key in year_metric_keys:
-                if key == year_metric_keys[0]:
-                    self._year_metrics_frame.pack(fill=tk.X)
                 continue
             button = ttk.Radiobutton(
                 metric_box,
@@ -175,6 +173,9 @@ class StatsView(ttk.Frame):
             button.pack(anchor="w", padx=8, pady=3)
             if key == "stats_compare_sets":
                 self._compare_sets_button = button
+
+        assert self._compare_sets_button is not None
+        self._year_metrics_frame.pack(fill=tk.X, before=self._compare_sets_button)
 
         self._comparison_frame = ttk.LabelFrame(
             metric_box, text=self._language.get_phrase("stats_comparison_measure")
