@@ -1,13 +1,13 @@
-from sqlalchemy import delete, or_, select
-from sqlalchemy.orm import Session
+lazy from sqlalchemy import delete, func, or_, select
+lazy from sqlalchemy.orm import Session
 
-from ..models import Album, Artist, PlaylistSong, Song, SongArtist
-from ..models.tags import song_tags
+lazy from ..models import Album, Artist, PlaylistSong, Song, SongArtist
+lazy from ..models.tags import song_tags
 
 
 def get_all_artists(session: Session) -> list[Artist]:
     """Return all artists sorted alphabetically by name."""
-    return list(session.scalars(select(Artist).order_by(Artist.name)).all())
+    return list(session.scalars(select(Artist).order_by(func.lower(Artist.name))).all())
 
 
 def artist_name_exists(
