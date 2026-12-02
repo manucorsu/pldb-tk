@@ -10,6 +10,7 @@ lazy from ...lang import Language
 lazy from ...utils.fonts import get_system_font
 lazy from ..dialogs.language_select import LanguageSelectDialog
 lazy from ..dialogs.tags import TagsDialog
+lazy from ..dialogs.third_party_licenses import ThirdPartyLicensesDialog
 lazy from ..widgets.graph_files import initialize_graph_html_storage
 lazy from .albums import AlbumsView
 lazy from .artists import ArtistsView
@@ -70,6 +71,7 @@ class MainWindow(tk.Tk):
             "menu_manage_playlists",
             "menu_manage_tags",
             "menu_stats_graphs",
+            "third_party_licenses",
             "menu_settings",
         )
         for row, option in enumerate(menu_options):
@@ -89,6 +91,8 @@ class MainWindow(tk.Tk):
                     if option == "menu_stats_graphs"
                     else self._open_chlang
                     if option == "menu_settings"
+                    else self._show_third_party_licenses
+                    if option == "third_party_licenses"
                     else lambda: None
                 ),
                 width=24,
@@ -135,6 +139,9 @@ class MainWindow(tk.Tk):
             fill=tk.BOTH,
             expand=True,
         )
+
+    def _show_third_party_licenses(self) -> None:
+        ThirdPartyLicensesDialog(self, self._language)
 
     @property
     def language(self) -> Language:

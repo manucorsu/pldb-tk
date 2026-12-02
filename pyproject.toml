@@ -45,4 +45,5 @@ dev = [
     "ruff>=0.17.0",
     "pygal-stubs>=3.1.3.4",
     "pygal_maps_world_neo-stubs>=1.1.3.1",
+    "third_party_license_file_generator>=2025.12.31.post2"
 ]
