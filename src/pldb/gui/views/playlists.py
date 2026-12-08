@@ -1,6 +1,6 @@
 lazy import tkinter as tk
 lazy from collections.abc import Callable
-lazy from tkinter import ttk
+lazy from tkinter import messagebox, ttk
 lazy from typing import cast
 
 lazy from sqlalchemy.orm import Session
@@ -26,6 +26,10 @@ class PlaylistsView(ttk.Frame):
     _playlist_list: ttk.Treeview
     _song_list: ttk.Treeview
     _selected_playlist_id: int | None
+    _playlist_sort_column: str | None
+    _playlist_sort_directions: dict[str, bool]
+    _song_sort_column: str | None
+    _song_sort_directions: dict[str, bool]
 
     def __init__(
         self, parent: tk.Misc, language: Language, on_back: Callable[[], None]
@@ -33,6 +37,15 @@ class PlaylistsView(ttk.Frame):
         super().__init__(parent, padding=20)
         self._language = language
         self._selected_playlist_id = None
+        self._playlist_sort_column = None
+        self._playlist_sort_directions = {"name": False}
+        self._song_sort_column = None
+        self._song_sort_directions = {
+            "position": False,
+            "title": False,
+            "artists": False,
+            "album": False,
+        }
         self._build(on_back)
 
     def _build(self, on_back: Callable[[], None]) -> None:
@@ -65,7 +78,11 @@ class PlaylistsView(ttk.Frame):
         self._playlist_list = ttk.Treeview(
             playlist_frame, columns=("name",), show="headings", selectmode="browse"
         )
-        self._playlist_list.heading("name", text=self._language.get_phrase("name"))
+        self._playlist_list.heading(
+            "name",
+            text=self._language.get_phrase("name"),
+            command=lambda: self._sort_playlists("name"),
+        )
         self._playlist_list.column("name", minwidth=150, stretch=True)
         self._playlist_list.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(
@@ -100,7 +117,11 @@ class PlaylistsView(ttk.Frame):
             ("artists", "song_artists"),
             ("album", "album_title"),
         ):
-            self._song_list.heading(column, text=self._language.get_phrase(key))
+            self._song_list.heading(
+                column,
+                text=self._language.get_phrase(key),
+                command=lambda column=column: self._sort_songs(column),
+            )
         self._song_list.column("position", width=55, stretch=False, anchor="center")
         self._song_list.column("title", minwidth=180, stretch=True)
         self._song_list.column("artists", minwidth=150, stretch=True)
@@ -141,6 +162,13 @@ class PlaylistsView(ttk.Frame):
             self._playlist_list.insert(
                 "", tk.END, iid=str(playlist.id), values=(playlist.title,)
             )
+        if self._playlist_sort_column is not None:
+            column = self._playlist_sort_column
+            self._apply_sort(
+                self._playlist_list,
+                column,
+                not self._playlist_sort_directions[column],
+            )
         if selected is not None and self._playlist_list.exists(str(selected)):
             self._playlist_list.selection_set(str(selected))
         elif playlists:
@@ -151,7 +179,16 @@ class PlaylistsView(ttk.Frame):
 
     def _select_playlist(self, _: tk.Event) -> None:
         selection = self._playlist_list.selection()
-        self._selected_playlist_id = int(selection[0]) if selection else None
+        playlist_id = int(selection[0]) if selection else None
+        if playlist_id != self._selected_playlist_id:
+            self._song_sort_column = None
+            self._song_sort_directions = {
+                "position": False,
+                "title": False,
+                "artists": False,
+                "album": False,
+            }
+        self._selected_playlist_id = playlist_id
         self._refresh_songs()
 
     def _refresh_songs(self) -> None:
@@ -181,6 +218,38 @@ class PlaylistsView(ttk.Frame):
                         link.song.album.title,
                     ),
                 )
+        if self._song_sort_column is not None:
+            column = self._song_sort_column
+            self._apply_sort(
+                self._song_list, column, not self._song_sort_directions[column]
+            )
+
+    def _apply_sort(self, tree: ttk.Treeview, column: str, descending: bool) -> None:
+        items = list(tree.get_children(""))
+        if column == "position":
+            items.sort(
+                key=lambda item: int(cast(str, tree.set(item, column))),
+                reverse=descending,
+            )
+        else:
+            items.sort(
+                key=lambda item: cast(str, tree.set(item, column)).casefold(),
+                reverse=descending,
+            )
+        for index, item in enumerate(items):
+            tree.move(item, "", index)
+
+    def _sort_playlists(self, column: str) -> None:
+        descending = self._playlist_sort_directions[column]
+        self._apply_sort(self._playlist_list, column, descending)
+        self._playlist_sort_directions[column] = not descending
+        self._playlist_sort_column = column
+
+    def _sort_songs(self, column: str) -> None:
+        descending = self._song_sort_directions[column]
+        self._apply_sort(self._song_list, column, descending)
+        self._song_sort_directions[column] = not descending
+        self._song_sort_column = column
 
     def _add_playlist(self) -> None:
         PlaylistEditDialog(
@@ -215,8 +284,7 @@ class PlaylistsView(ttk.Frame):
         )
         songs_by_album: dict[int, list[Song]] = {}
         for song in songs:
-            if song.id not in existing:
-                songs_by_album.setdefault(song.album_id, []).append(song)
+            songs_by_album.setdefault(song.album_id, []).append(song)
         album_choices = [
             (
                 album,
@@ -262,7 +330,12 @@ class PlaylistsView(ttk.Frame):
             if album_index < 0:
                 return
             for song in album_choices[album_index][1]:
-                listbox.insert(tk.END, song.title)
+                title = song.title
+                if song.id in existing:
+                    title += (
+                        f" {self._language.get_phrase('playlist_song_already_added')}"
+                    )
+                listbox.insert(tk.END, title)
 
         album_combo.bind("<<ComboboxSelected>>", update_songs)
         if album_choices:
@@ -278,12 +351,15 @@ class PlaylistsView(ttk.Frame):
                 album_index = album_combo.current()
                 if album_index < 0:
                     return
+                song = album_choices[album_index][1][selection[0]]
+                if song.id in existing and not messagebox.askyesno(
+                    self._language.get_phrase("playlist_duplicate_song_title"),
+                    self._language.get_phrase("playlist_duplicate_song_warning"),
+                    parent=dialog,
+                ):
+                    return
                 with Session(engine) as session:
-                    add_song(
-                        session,
-                        playlist_id,
-                        album_choices[album_index][1][selection[0]].id,
-                    )
+                    add_song(session, playlist_id, song.id)
                 dialog.destroy()
                 self._refresh_songs()
 

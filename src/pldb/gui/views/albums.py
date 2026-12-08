@@ -30,6 +30,8 @@ class AlbumsView(ttk.Frame):
     _country_flag: CountryFlag | None
     _metadata: ttk.Label
     _album_sort_directions: dict[str, bool]
+    _song_sort_column: str | None
+    _song_sort_directions: dict[str, bool]
 
     def __init__(
         self, parent: tk.Misc, language: Language, on_back: Callable[[], None]
@@ -39,6 +41,13 @@ class AlbumsView(ttk.Frame):
         self._selected_album_id = None
         self._cover_image = None
         self._album_sort_directions = {"title": False, "artist": False, "year": False}
+        self._song_sort_column = None
+        self._song_sort_directions = {
+            "track": False,
+            "title": False,
+            "artists": False,
+            "duration": False,
+        }
         self._build(on_back)
 
     def _build(self, on_back: Callable[[], None]) -> None:
@@ -147,7 +156,11 @@ class AlbumsView(ttk.Frame):
             ("artists", "song_artists"),
             ("duration", "duration"),
         ):
-            self._song_list.heading(column, text=self._language.get_phrase(key))
+            self._song_list.heading(
+                column,
+                text=self._language.get_phrase(key),
+                command=lambda column=column: self._sort_songs(column),
+            )
         self._song_list.column("track", width=55, stretch=False, anchor="center")
         self._song_list.column("title", minwidth=180, stretch=True)
         self._song_list.column("artists", minwidth=200, stretch=True)
@@ -215,7 +228,16 @@ class AlbumsView(ttk.Frame):
 
     def _select_album(self, _: tk.Event) -> None:
         selection = self._album_list.selection()
-        self._selected_album_id = int(selection[0]) if selection else None
+        album_id = int(selection[0]) if selection else None
+        if album_id != self._selected_album_id:
+            self._song_sort_column = None
+            self._song_sort_directions = {
+                "track": False,
+                "title": False,
+                "artists": False,
+                "duration": False,
+            }
+        self._selected_album_id = album_id
         self._refresh_details()
 
     def _refresh_details(self) -> None:
@@ -272,6 +294,35 @@ class AlbumsView(ttk.Frame):
                     song.get_formatted_duration(),
                 ),
             )
+        if self._song_sort_column is not None:
+            column = self._song_sort_column
+            self._apply_song_sort(column, not self._song_sort_directions[column])
+
+    def _apply_song_sort(self, column: str, descending: bool) -> None:
+        items = list(self._song_list.get_children(""))
+        if column == "track":
+            items.sort(
+                key=lambda item: tuple(
+                    int(part)
+                    for part in cast(str, self._song_list.set(item, column)).split(".")
+                ),
+                reverse=descending,
+            )
+        else:
+            items.sort(
+                key=lambda item: cast(
+                    str, self._song_list.set(item, column)
+                ).casefold(),
+                reverse=descending,
+            )
+        for index, item in enumerate(items):
+            self._song_list.move(item, "", index)
+
+    def _sort_songs(self, column: str) -> None:
+        descending = self._song_sort_directions[column]
+        self._apply_song_sort(column, descending)
+        self._song_sort_directions[column] = not descending
+        self._song_sort_column = column
 
     def _set_main_artist(self, name: str, country_code: str | None) -> None:
         if self._country_flag is not None:

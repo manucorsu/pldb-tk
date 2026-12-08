@@ -64,13 +64,6 @@ def delete_playlist(session: Session, playlist_id: int) -> None:
 
 
 def add_song(session: Session, playlist_id: int, song_id: int) -> None:
-    if session.scalar(
-        select(PlaylistSong).where(
-            PlaylistSong.playlist_id == playlist_id,
-            PlaylistSong.song_id == song_id,
-        )
-    ):
-        return
     last_position = (
         session.scalar(
             select(PlaylistSong.position)
