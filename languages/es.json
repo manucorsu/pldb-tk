@@ -482,6 +482,7 @@
     "lang_zu": "Zulú",
     "language": "idioma",
     "language_name": "Español",
+    "manually_uploaded": "Subido manualmente",
     "menu_back": "Volver",
     "menu_exit": "Salir",
     "menu_manage_albums": "Gestionar álbumes",
@@ -493,6 +494,7 @@
     "metadata": "Metadatos de la canción actual",
     "min": "min",
     "name": "Nombre",
+    "not_manually_uploaded": "No subido manualmente",
     "note_optional": "Nota (opcional)",
     "open_interactive_graph": "Abrir gráfico interactivo",
     "others": "Otros",
@@ -538,6 +540,8 @@
     "song_update": "Actualizar",
     "song_update_title": "Actualizar canción",
     "songs": "Canciones",
+    "stats_album_upload_by_duration": "Carga manual vs. no manual (por duración de las canciones)",
+    "stats_album_upload_by_song_count": "Carga manual vs. no manual (por cantidad de canciones)",
     "stats_artists_by_duration": "Proporción de artistas por duración",
     "stats_artists_by_song_count": "Proporción de artistas por cantidad de canciones",
     "stats_compare_sets": "Comparar dos conjuntos de canciones",
@@ -658,5 +662,6 @@
     "title": "título",
     "total": "Total",
     "unknown": "desconocido",
+    "upload_status": "Estado de carga",
     "url_optional": "URL (opcional)"
 }

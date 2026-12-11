@@ -40,6 +40,7 @@ class StatsView(ttk.Frame):
     _comparison_metric: tk.StringVar
     _source_ids: dict[str, str]
     _result: GraphWidget | GraphOrRankingWidget | ttk.Label | None
+    _album_upload_metrics_frame: ttk.Frame | None
 
     _metric_keys: ClassVar[tuple[str, ...]] = (
         "stats_artists_by_song_count",
@@ -52,7 +53,13 @@ class StatsView(ttk.Frame):
         "stats_years_by_duration",
         "stats_song_languages_by_song_count",
         "stats_song_languages_by_duration",
+        "stats_album_upload_by_song_count",
+        "stats_album_upload_by_duration",
         "stats_compare_sets",
+    )
+    _album_upload_metric_keys: ClassVar[tuple[str, ...]] = (
+        "stats_album_upload_by_song_count",
+        "stats_album_upload_by_duration",
     )
     _comparison_metric_keys: ClassVar[tuple[str, ...]] = (
         "stats_set_a_in_set_b",
@@ -72,6 +79,7 @@ class StatsView(ttk.Frame):
         self._comparison_frame = None
         self._source_ids = {}
         self._result = None
+        self._album_upload_metrics_frame = None
         self._selected_metric = tk.StringVar(value=self._metric_keys[0])
         self._comparison_metric = tk.StringVar(value=self._comparison_metric_keys[0])
         self._build(on_back)
@@ -160,8 +168,18 @@ class StatsView(ttk.Frame):
                 command=self._metric_changed,
             ).pack(anchor="w", padx=8, pady=3)
 
+        self._album_upload_metrics_frame = ttk.Frame(metric_box)
+        for key in self._album_upload_metric_keys:
+            ttk.Radiobutton(
+                self._album_upload_metrics_frame,
+                text=self._language.get_phrase(key),
+                value=key,
+                variable=self._selected_metric,
+                command=self._metric_changed,
+            ).pack(anchor="w", padx=8, pady=3)
+
         for key in self._metric_keys:
-            if key in year_metric_keys:
+            if key in year_metric_keys or key in self._album_upload_metric_keys:
                 continue
             button = ttk.Radiobutton(
                 metric_box,
@@ -176,6 +194,9 @@ class StatsView(ttk.Frame):
 
         assert self._compare_sets_button is not None
         self._year_metrics_frame.pack(fill=tk.X, before=self._compare_sets_button)
+        self._album_upload_metrics_frame.pack(
+            fill=tk.X, before=self._compare_sets_button
+        )
 
         self._comparison_frame = ttk.LabelFrame(
             metric_box, text=self._language.get_phrase("stats_comparison_measure")
@@ -192,15 +213,23 @@ class StatsView(ttk.Frame):
     def _source_changed(self, _event: tk.Event) -> None:
         assert self._source_a is not None
         assert self._year_metrics_frame is not None
+        assert self._album_upload_metrics_frame is not None
         assert self._compare_sets_button is not None
 
         source_id = self._source_ids[self._source_a.get()]
         if source_id.startswith("album:"):
             self._year_metrics_frame.pack_forget()
-            if self._selected_metric.get().startswith("stats_years_by_"):
+            self._album_upload_metrics_frame.pack_forget()
+            if (
+                self._selected_metric.get().startswith("stats_years_by_")
+                or self._selected_metric.get() in self._album_upload_metric_keys
+            ):
                 self._selected_metric.set("stats_artists_by_song_count")
         else:
             self._year_metrics_frame.pack(fill=tk.X, before=self._compare_sets_button)
+            self._album_upload_metrics_frame.pack(
+                fill=tk.X, before=self._compare_sets_button
+            )
 
         self._metric_changed()
 
@@ -618,6 +647,57 @@ class StatsView(ttk.Frame):
             )
         )
 
+    def _show_songs_by_album_upload(self, metric_key: str) -> None:
+        assert self._source_a is not None
+        set_label, song_set = self.get_selected_song_set(self._source_a)
+        manually_uploaded = self._language.get_phrase("manually_uploaded")
+        not_manually_uploaded = self._language.get_phrase("not_manually_uploaded")
+        by_duration = metric_key == "stats_album_upload_by_duration"
+        data: dict[str, float] = {
+            manually_uploaded: 0,
+            not_manually_uploaded: 0,
+        }
+        for song in song_set:
+            value = song.duration if by_duration else 1
+            category = (
+                manually_uploaded
+                if song.album.uploaded_manually
+                else not_manually_uploaded
+            )
+            data[category] += value
+
+        value_header = self._language.get_phrase(
+            "sum_of_durations" if by_duration else "song_count"
+        )
+        value_formatter: Callable[[float], str]
+        if by_duration:
+            value_formatter = lambda value: format_split_duration(
+                *split_duration(int(value), "hh:mm:ss")
+            )
+        else:
+            value_formatter = lambda value: str(int(value))
+
+        self.display_result(
+            GraphOrRankingWidget(
+                self._result_frame,
+                graph_factory=lambda: make_pie(
+                    title=self._language.get_composite_phrase(
+                        keys=[metric_key, "in_song_set"],
+                        after=f": {set_label}",
+                    ),
+                    data=data,
+                    language=self._language,
+                    as_percentage=True,
+                ),
+                data=data,
+                language=self._language,
+                label_header=self._language.get_phrase("upload_status"),
+                value_header=value_header,
+                label_formatter=self._truncate_str,
+                value_formatter=value_formatter,
+            )
+        )
+
     def _get_graphing_method(self, metric_key: str) -> Callable[[], None]:
         match metric_key:
             case "stats_artists_by_song_count":
@@ -640,6 +720,10 @@ class StatsView(ttk.Frame):
                 return self._show_song_languages_by_song_count
             case "stats_song_languages_by_duration":
                 return self._show_song_languages_by_duration
+            case "stats_album_upload_by_song_count":
+                return lambda: self._show_songs_by_album_upload(metric_key)
+            case "stats_album_upload_by_duration":
+                return lambda: self._show_songs_by_album_upload(metric_key)
             case _:
                 return self._show_placeholder
 

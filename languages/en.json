@@ -482,6 +482,7 @@
     "lang_zu": "Zulu",
     "language": "language",
     "language_name": "English",
+    "manually_uploaded": "Manually uploaded",
     "menu_back": "Back",
     "menu_exit": "Exit",
     "menu_manage_albums": "Manage albums",
@@ -493,6 +494,7 @@
     "metadata": "Currently playing metadata",
     "min": "min",
     "name": "Name",
+    "not_manually_uploaded": "Not manually uploaded",
     "note_optional": "Note (optional)",
     "open_interactive_graph": "Open interactive graph",
     "others": "Others",
@@ -538,6 +540,8 @@
     "song_update": "Update",
     "song_update_title": "Update song",
     "songs": "Songs",
+    "stats_album_upload_by_duration": "Uploaded manually vs. not (by songs' duration)",
+    "stats_album_upload_by_song_count": "Uploaded manually vs. not (by song count)",
     "stats_artists_by_duration": "Artist share by songs' duration",
     "stats_artists_by_song_count": "Artist share by song count",
     "stats_compare_sets": "Compare two song sets",
@@ -658,5 +662,6 @@
     "title": "title",
     "total": "Total",
     "unknown": "unknown",
+    "upload_status": "Upload status",
     "url_optional": "URL (optional)"
 }
