@@ -1,6 +1,5 @@
 import tkinter as tk
 lazy from importlib.resources import files
-lazy from pathlib import Path
 lazy from tkinter import ttk
 
 lazy from ...constants import APP_AUTHOR, APP_NAME, APP_VERSION
@@ -36,7 +35,9 @@ class AboutDialog(tk.Toplevel):
             self,
             text=language.get_phrase("show_full_license"),
             command=lambda: LicenseDialog(
-                self, language, Path(__file__).resolve().parents[4] / "LICENSE"
+                self,
+                language,
+                files("pldb").joinpath("assets", "licenses", "LICENSE"),
             ),
         ).pack(pady=(0, 8))
         ttk.Button(
@@ -45,7 +46,7 @@ class AboutDialog(tk.Toplevel):
             command=lambda: LicenseDialog(
                 self,
                 language,
-                Path(__file__).resolve().parents[4] / "THIRDPARTYLICENSES",
+                files("pldb").joinpath("assets", "licenses", "THIRDPARTYLICENSES"),
                 title=language.get_phrase("third_party_licenses"),
             ),
         ).pack(pady=(0, 20))

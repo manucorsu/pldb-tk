@@ -1,7 +1,8 @@
 import tkinter as tk
+from importlib.resources import files
 from tkinter import ttk
 lazy from functools import lru_cache
-lazy from pathlib import Path
+lazy from io import BytesIO
 lazy from weakref import WeakKeyDictionary
 
 lazy from PIL import Image, ImageTk
@@ -12,9 +13,14 @@ _photo_image_cache: WeakKeyDictionary[tk.Misc, dict[str, ImageTk.PhotoImage]] = 
 
 
 @lru_cache(maxsize=256)
-def _load_flag_image(flag_path: Path) -> Image.Image | None:
+def _load_flag_image(country_code: str) -> Image.Image | None:
     try:
-        with Image.open(flag_path) as image:
+        flag_data = (
+            files("pldb")
+            .joinpath("assets", "flags", f"{country_code}.png")
+            .read_bytes()
+        )
+        with Image.open(BytesIO(flag_data)) as image:
             image.thumbnail((18, 14))
             return image.copy()
     except OSError:
@@ -35,13 +41,7 @@ def get_country_flag_image(
     root = master.winfo_toplevel()
     cache = _photo_image_cache.setdefault(root, {})
     if country_code not in cache:
-        flag_path = (
-            Path(__file__).resolve().parents[4]
-            / "assets"
-            / "flags"
-            / f"{country_code}.png"
-        )
-        image = _load_flag_image(flag_path)
+        image = _load_flag_image(country_code)
         if image is None:
             return None
         cache[country_code] = ImageTk.PhotoImage(image, master=root)

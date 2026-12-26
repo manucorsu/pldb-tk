@@ -1,6 +1,6 @@
 import tkinter as tk
 lazy from collections.abc import Callable
-lazy from pathlib import Path
+lazy from importlib.resources.abc import Traversable
 lazy from tkinter import messagebox, ttk
 lazy from typing import cast
 
@@ -12,7 +12,7 @@ class LicenseDialog(tk.Toplevel):
         self,
         parent: tk.Tk | tk.Toplevel,
         language: Language,
-        license_path: Path,
+        license_path: Traversable,
         title: str | None = None,
     ) -> None:
         super().__init__(parent)
