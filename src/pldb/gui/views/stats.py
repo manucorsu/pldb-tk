@@ -281,7 +281,7 @@ class StatsView(ttk.Frame):
         family = key.removesuffix("_by_song_count").removesuffix("_by_duration")
         suffix = "_by_duration" if self._value_mode.current() == 1 else "_by_song_count"
         candidate = family + suffix
-        if any(candidate == existing for existing, _ in self._metric_options):
+        if candidate in self._metric_keys:
             key = candidate
         self._get_graphing_method(key)()
 
