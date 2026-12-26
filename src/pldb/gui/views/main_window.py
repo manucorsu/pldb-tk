@@ -34,7 +34,7 @@ class MainWindow(tk.Tk):
         self.iconphoto(True, self._app_icon)
         if sys.platform == "win32":
             self.iconbitmap(  # pyright: ignore[reportUnknownMemberType]
-                default=str(files("pldb").joinpath("assets", "pldb-logo.ico"))
+                str(files("pldb").joinpath("assets", "pldb-logo.ico"))
             )
         initialize_graph_html_storage()
         self._finished_init = False
