@@ -1,8 +1,10 @@
 lazy import tkinter as tk
 lazy from collections.abc import Callable
 lazy from tkinter import ttk
-lazy from typing import ClassVar
+lazy from typing import ClassVar, cast
 
+lazy import pygal
+lazy from PIL import ImageTk
 lazy from sqlalchemy.orm import Session
 
 lazy from ...database.engine import engine
@@ -22,7 +24,7 @@ lazy from ...utils.graph import (
 lazy from ...utils.maths import split_duration
 lazy from ..widgets.country_flag import get_country_flag_image
 lazy from ..widgets.graph import GraphWidget
-lazy from ..widgets.graph_or_ranking import GraphOrRankingWidget
+lazy from ..widgets.ranking import RankingWidget
 
 _MAX_LABEL_LENGTH = 30
 
@@ -31,16 +33,17 @@ class StatsView(ttk.Frame):
     _language: Language
     _source_a: ttk.Combobox | None
     _source_b: ttk.Combobox | None
-    _year_metrics_frame: ttk.Frame | None
-    _compare_sets_button: ttk.Radiobutton | None
     _comparison_source_frame: ttk.Frame | None
-    _comparison_frame: ttk.LabelFrame | None
     _result_frame: ttk.LabelFrame
-    _selected_metric: tk.StringVar
-    _comparison_metric: tk.StringVar
     _source_ids: dict[str, str]
-    _result: GraphWidget | GraphOrRankingWidget | ttk.Label | None
-    _album_upload_metrics_frame: ttk.Frame | None
+    _result: tk.Widget | None
+    _operation: ttk.Combobox
+    _metric: ttk.Combobox
+    _value_mode: ttk.Combobox
+    _display_mode: ttk.Combobox
+    _generate_button: ttk.Button
+    _metric_options: list[tuple[str, str]]
+    _song_tree_sort: dict[str, bool]
 
     _metric_keys: ClassVar[tuple[str, ...]] = (
         "stats_artists_by_song_count",
@@ -55,15 +58,6 @@ class StatsView(ttk.Frame):
         "stats_song_languages_by_duration",
         "stats_album_upload_by_song_count",
         "stats_album_upload_by_duration",
-        "stats_compare_sets",
-    )
-    _album_upload_metric_keys: ClassVar[tuple[str, ...]] = (
-        "stats_album_upload_by_song_count",
-        "stats_album_upload_by_duration",
-    )
-    _comparison_metric_keys: ClassVar[tuple[str, ...]] = (
-        "stats_set_a_in_set_b",
-        "stats_set_b_in_set_a",
     )
 
     def __init__(
@@ -73,15 +67,16 @@ class StatsView(ttk.Frame):
         self._language = language
         self._source_a = None
         self._source_b = None
-        self._year_metrics_frame = None
-        self._compare_sets_button = None
         self._comparison_source_frame = None
-        self._comparison_frame = None
         self._source_ids = {}
+        self._song_tree_sort = {}
         self._result = None
-        self._album_upload_metrics_frame = None
-        self._selected_metric = tk.StringVar(value=self._metric_keys[0])
-        self._comparison_metric = tk.StringVar(value=self._comparison_metric_keys[0])
+        self._operation = cast(ttk.Combobox, object())
+        self._metric = cast(ttk.Combobox, object())
+        self._value_mode = cast(ttk.Combobox, object())
+        self._display_mode = cast(ttk.Combobox, object())
+        self._generate_button = cast(ttk.Button, object())
+        self._metric_options = []
         self._build(on_back)
 
     def _build(self, on_back: Callable[[], None]) -> None:
@@ -133,6 +128,21 @@ class StatsView(ttk.Frame):
         self._source_a.pack(fill=tk.X, padx=8, pady=(0, 8))
         self._source_a.current(0)
 
+        ttk.Label(
+            source_box, text=self._language.get_phrase("stats_set_operation")
+        ).pack(anchor="w", padx=8, pady=(0, 2))
+        self._operation = ttk.Combobox(
+            source_box,
+            state="readonly",
+            width=28,
+            values=[
+                self._language.get_phrase("stats_no_operation"),
+                self._language.get_phrase("stats_intersection"),
+                self._language.get_phrase("stats_union"),
+            ],
+        )
+        self._operation.current(0)
+        self._operation.pack(fill=tk.X, padx=8, pady=(0, 8))
         self._comparison_source_frame = ttk.Frame(source_box)
         ttk.Label(
             self._comparison_source_frame,
@@ -148,90 +158,132 @@ class StatsView(ttk.Frame):
         self._source_b.current(0)
         self._source_ids = {label: source_id for label, source_id in sources.items()}
         self._source_a.bind("<<ComboboxSelected>>", self._source_changed)
+        self._operation.bind("<<ComboboxSelected>>", self._operation_changed)
+        self._source_b.bind("<<ComboboxSelected>>", self._selection_changed)
 
     def _build_metric_controls(self, parent: ttk.Frame) -> None:
         metric_box = ttk.LabelFrame(
             parent, text=self._language.get_phrase("stats_measure")
         )
         metric_box.pack(fill=tk.X)
-        year_metric_keys = (
-            "stats_years_by_song_count",
-            "stats_years_by_duration",
-        )
-        self._year_metrics_frame = ttk.Frame(metric_box)
-        for key in year_metric_keys:
-            ttk.Radiobutton(
-                self._year_metrics_frame,
-                text=self._language.get_phrase(key),
-                value=key,
-                variable=self._selected_metric,
-                command=self._metric_changed,
-            ).pack(anchor="w", padx=8, pady=3)
-
-        self._album_upload_metrics_frame = ttk.Frame(metric_box)
-        for key in self._album_upload_metric_keys:
-            ttk.Radiobutton(
-                self._album_upload_metrics_frame,
-                text=self._language.get_phrase(key),
-                value=key,
-                variable=self._selected_metric,
-                command=self._metric_changed,
-            ).pack(anchor="w", padx=8, pady=3)
-
-        for key in self._metric_keys:
-            if key in year_metric_keys or key in self._album_upload_metric_keys:
-                continue
-            button = ttk.Radiobutton(
-                metric_box,
-                text=self._language.get_phrase(key),
-                value=key,
-                variable=self._selected_metric,
-                command=self._metric_changed,
+        self._metric_options = [
+            (
+                key,
+                self._language.get_phrase(
+                    key.removesuffix("_by_song_count") + "_metric"
+                ),
             )
-            button.pack(anchor="w", padx=8, pady=3)
-            if key == "stats_compare_sets":
-                self._compare_sets_button = button
-
-        assert self._compare_sets_button is not None
-        self._year_metrics_frame.pack(fill=tk.X, before=self._compare_sets_button)
-        self._album_upload_metrics_frame.pack(
-            fill=tk.X, before=self._compare_sets_button
+            for key in self._metric_keys
+            if key.endswith("_by_song_count")
+        ]
+        self._metric = ttk.Combobox(
+            metric_box,
+            state="readonly",
+            width=34,
+            values=[label for _, label in self._metric_options],
         )
-
-        self._comparison_frame = ttk.LabelFrame(
-            metric_box, text=self._language.get_phrase("stats_comparison_measure")
+        self._metric.current(0)
+        self._metric.pack(fill=tk.X, padx=8, pady=8)
+        self._value_mode = ttk.Combobox(
+            metric_box,
+            state="readonly",
+            width=34,
+            values=[
+                self._language.get_phrase("song_count"),
+                self._language.get_phrase("sum_of_durations"),
+            ],
         )
-        for key in self._comparison_metric_keys:
-            ttk.Radiobutton(
-                self._comparison_frame,
-                text=self._language.get_phrase(key),
-                value=key,
-                variable=self._comparison_metric,
-                command=self._get_graphing_method(key),
-            ).pack(anchor="w", padx=8, pady=3)
+        self._value_mode.current(0)
+        self._display_mode = ttk.Combobox(
+            metric_box,
+            state="readonly",
+            width=34,
+            values=[
+                self._language.get_phrase("table"),
+                self._language.get_phrase("stats_graph"),
+            ],
+        )
+        self._display_mode.current(0)
+        self._generate_button = ttk.Button(
+            metric_box,
+            text=self._language.get_phrase("stats_generate"),
+            command=self._generate,
+        )
+        self._generate_button.pack(fill=tk.X, padx=8, pady=8)
+        self._metric.bind("<<ComboboxSelected>>", self._selection_changed)
+        self._value_mode.bind("<<ComboboxSelected>>", self._selection_changed)
+        self._display_mode.bind("<<ComboboxSelected>>", self._selection_changed)
+        self._update_optional_controls()
 
     def _source_changed(self, _event: tk.Event) -> None:
         assert self._source_a is not None
-        assert self._year_metrics_frame is not None
-        assert self._album_upload_metrics_frame is not None
-        assert self._compare_sets_button is not None
+        self._selection_changed()
 
-        source_id = self._source_ids[self._source_a.get()]
-        if source_id.startswith("album:"):
-            self._year_metrics_frame.pack_forget()
-            self._album_upload_metrics_frame.pack_forget()
-            if (
-                self._selected_metric.get().startswith("stats_years_by_")
-                or self._selected_metric.get() in self._album_upload_metric_keys
-            ):
-                self._selected_metric.set("stats_artists_by_song_count")
+    def _operation_changed(self, _event: tk.Event) -> None:
+        assert self._comparison_source_frame is not None
+        if self._operation.current() == 0:
+            self._comparison_source_frame.pack_forget()
         else:
-            self._year_metrics_frame.pack(fill=tk.X, before=self._compare_sets_button)
-            self._album_upload_metrics_frame.pack(
-                fill=tk.X, before=self._compare_sets_button
-            )
+            self._comparison_source_frame.pack(fill=tk.X)
+        self._update_optional_controls()
 
-        self._metric_changed()
+    def _selection_changed(self, _event: tk.Event | None = None) -> None:
+        self._update_optional_controls()
+
+    def _update_optional_controls(self) -> None:
+        selected_index = self._metric.current()
+        if selected_index < 0 or selected_index >= len(self._metric_options):
+            self._value_mode.pack_forget()
+            self._display_mode.pack_forget()
+        else:
+            metric_key = self._metric_options[selected_index][0]
+            family = metric_key.removesuffix("_by_song_count").removesuffix(
+                "_by_duration"
+            )
+            self._value_mode.pack_forget()
+            if any(key == family + "_by_duration" for key in self._metric_keys):
+                self._value_mode.pack(
+                    fill=tk.X, padx=8, pady=(0, 8), before=self._generate_button
+                )
+            self._display_mode.pack_forget()
+            if family in {
+                "stats_artists",
+                "stats_countries",
+                "stats_song_languages",
+                "stats_album_upload",
+            }:
+                self._display_mode.pack(
+                    fill=tk.X, padx=8, pady=(0, 8), before=self._generate_button
+                )
+        values = [label for _, label in self._metric_options]
+        if self._operation.current() != 0:
+            values += [
+                self._language.get_phrase("stats_set_songs"),
+                self._language.get_phrase("stats_subset_check"),
+            ]
+        selected = self._metric.get()
+        self._metric.configure(values=values)
+        if selected in values:
+            self._metric.set(selected)
+        elif values:
+            self._metric.current(0)
+            self._update_optional_controls()
+
+    def _generate(self) -> None:
+        selected = self._metric.get()
+        if selected == self._language.get_phrase("stats_set_songs"):
+            self._show_set_songs()
+            return
+        if selected == self._language.get_phrase("stats_subset_check"):
+            self._show_subset_result()
+            return
+        key = next(key for key, label in self._metric_options if label == selected)
+        family = key.removesuffix("_by_song_count").removesuffix("_by_duration")
+        suffix = "_by_duration" if self._value_mode.current() == 1 else "_by_song_count"
+        candidate = family + suffix
+        if any(candidate == existing for existing, _ in self._metric_options):
+            key = candidate
+        self._get_graphing_method(key)()
 
     def _load_sources(self) -> dict[str, str]:
         with Session(engine) as session:
@@ -252,35 +304,112 @@ class StatsView(ttk.Frame):
         )
         return sources
 
-    def _metric_changed(self) -> None:
-        assert self._comparison_source_frame is not None
-        assert self._comparison_frame is not None
-        if self._selected_metric.get() == "stats_compare_sets":
-            self._comparison_source_frame.pack(fill=tk.X)
-            self._comparison_frame.pack(fill=tk.X, padx=8, pady=(6, 8))
-        else:
-            self._comparison_source_frame.pack_forget()
-            self._comparison_frame.pack_forget()
-        selected_method = self._get_graphing_method(self._selected_metric.get())
-        selected_method()
-
     def get_selected_song_set(self, selector: ttk.Combobox) -> tuple[str, set[Song]]:
         """Resolve a UI source to the set that future stats calculations will use."""
         source_id = self._source_ids[selector.get()]
         with Session(engine) as session:
             if source_id == "library":
-                return self._language.get_phrase("entire_library"), get_all_songs_set(
-                    session
+                label, song_set = (
+                    self._language.get_phrase("entire_library"),
+                    get_all_songs_set(session),
                 )
-            if source_id.startswith("playlist:"):
+            elif source_id.startswith("playlist:"):
                 playlist_id = int(source_id.removeprefix("playlist:"))
                 playlist = get_playlist(session, playlist_id)
                 assert playlist
-                return playlist.title, playlist.get_songs_set()
-            album_id = int(source_id.removeprefix("album:"))
-            album = get_album(session, album_id)
-            assert album
-            return str(album), set(album.songs)
+                label, song_set = playlist.title, playlist.get_songs_set()
+            else:
+                album_id = int(source_id.removeprefix("album:"))
+                album = get_album(session, album_id)
+                assert album
+                label, song_set = str(album), set(album.songs)
+            if selector is self._source_a and self._operation.current() != 0:
+                assert self._source_b is not None
+                other_label, other_set = self.get_selected_song_set(self._source_b)
+                operation = "∩" if self._operation.current() == 1 else "∪"
+                label = f"{label} {operation} {other_label}"
+                other_ids = {song.id for song in other_set}
+                if operation == "∩":
+                    song_set = {song for song in song_set if song.id in other_ids}
+                else:
+                    songs_by_id = {song.id: song for song in song_set}
+                    songs_by_id.update({song.id: song for song in other_set})
+                    song_set = set(songs_by_id.values())
+            return label, song_set
+
+    def _show_set_songs(self) -> None:
+        assert self._source_a is not None and self._source_b is not None
+        _, songs = self.get_selected_song_set(self._source_a)
+        self._show_song_tree(songs, None)
+
+    def _show_subset_result(self) -> None:
+        assert self._source_a is not None and self._source_b is not None
+        _, songs_a = self._get_single_source_set(self._source_a)
+        _, songs_b = self._get_single_source_set(self._source_b)
+        ids_a = {song.id for song in songs_a}
+        excess = {song for song in songs_b if song.id not in ids_a}
+        frame = ttk.Frame(self._result_frame)
+        text = (
+            self._language.get_phrase("stats_subset_yes")
+            if not excess
+            else self._language.get_phrase("stats_subset_no")
+        )
+        ttk.Label(frame, text=text, font=(get_system_font(), 14, "bold")).pack(pady=12)
+        if excess:
+            self._show_song_tree(excess, frame)
+            self.display_result(frame)
+        else:
+            self.display_result(frame)
+
+    def _get_single_source_set(self, selector: ttk.Combobox) -> tuple[str, set[Song]]:
+        operation = self._operation.current()
+        try:
+            self._operation.current(0)
+            return self.get_selected_song_set(selector)
+        finally:
+            self._operation.current(operation)
+
+    def _show_song_tree(self, songs: set[Song], parent: ttk.Frame | None) -> None:
+        frame = parent or ttk.Frame(self._result_frame)
+        tree = ttk.Treeview(frame, columns=("artist", "album"), show="tree headings")
+        tree.heading("#0", text=self._language.get_phrase("song_title_label"))
+        tree.heading("artist", text=self._language.get_phrase("artist").title())
+        tree.heading("album", text=self._language.get_phrase("album_title"))
+        for column in ("#0", "artist", "album"):
+            tree.heading(
+                column, command=lambda col=column: self._sort_song_tree(tree, col)
+            )
+        for song in sorted(songs, key=lambda item: item.title.casefold()):
+            tree.insert(
+                "",
+                tk.END,
+                text=song.title,
+                values=(song.get_artists()[0].name, song.album.title),
+            )
+        scrollbar = ttk.Scrollbar(
+            frame,
+            orient=tk.VERTICAL,
+            command=cast(Callable[..., tuple[float, float] | None], tree.yview),
+        )
+        tree.configure(yscrollcommand=scrollbar.set)
+        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        if parent is None:
+            self.display_result(frame)
+
+    def _sort_song_tree(self, tree: ttk.Treeview, column: str) -> None:
+        items = [
+            (
+                tree.set(item, column) if column != "#0" else tree.item(item, "text"),
+                item,
+            )
+            for item in tree.get_children("")
+        ]
+        descending = self._song_tree_sort.get(column, False)
+        items.sort(key=lambda pair: pair[0].casefold(), reverse=descending)
+        self._song_tree_sort[column] = not descending
+        for index, (_, item) in enumerate(items):
+            tree.move(item, "", index)
 
     def _show_placeholder(self) -> None:
         self.display_result(
@@ -289,6 +418,32 @@ class StatsView(ttk.Frame):
                 text=self._language.get_phrase("stats_placeholder"),
                 anchor="center",
             )
+        )
+
+    def _create_report_widget(
+        self,
+        parent: tk.Misc,
+        graph_factory: Callable[[], pygal.AnyGraph],
+        data: dict[str, float],
+        language: Language,
+        label_header: str,
+        value_header: str,
+        label_formatter: Callable[[str], str],
+        value_formatter: Callable[[float], str],
+        item_image_factory: Callable[[tk.Misc, str], ImageTk.PhotoImage | None]
+        | None = None,
+    ) -> tk.Widget:
+        if self._display_mode.get() == self._language.get_phrase("stats_graph"):
+            return GraphWidget(parent, graph_factory(), language)
+        return RankingWidget(
+            parent,
+            data,
+            language,
+            label_header,
+            value_header,
+            label_formatter,
+            value_formatter,
+            item_image_factory,
         )
 
     def _show_artists_by_song_count(self) -> None:
@@ -307,7 +462,7 @@ class StatsView(ttk.Frame):
                 data[song_main_artist] = 1
 
         return self.display_result(
-            GraphOrRankingWidget(
+            self._create_report_widget(
                 self._result_frame,
                 graph_factory=lambda: make_pie(
                     title=self._language.get_composite_phrase(
@@ -346,7 +501,7 @@ class StatsView(ttk.Frame):
                 data[song_main_artist] = song.duration
 
         return self.display_result(
-            GraphOrRankingWidget(
+            self._create_report_widget(
                 self._result_frame,
                 graph_factory=lambda: make_pie(
                     title=self._language.get_composite_phrase(
@@ -447,7 +602,7 @@ class StatsView(ttk.Frame):
             # Artists with no country code are omitted from the map.
 
         return self.display_result(
-            GraphOrRankingWidget(
+            self._create_report_widget(
                 self._result_frame,
                 graph_factory=lambda: make_world_map(
                     title=self._language.get_composite_phrase(
@@ -493,7 +648,7 @@ class StatsView(ttk.Frame):
             # Artists with no country code are omitted from the map.
 
         return self.display_result(
-            GraphOrRankingWidget(
+            self._create_report_widget(
                 self._result_frame,
                 graph_factory=lambda: make_world_map(
                     title=self._language.get_composite_phrase(
@@ -591,7 +746,7 @@ class StatsView(ttk.Frame):
             data[language] = data.get(language, 0) + 1
 
         self.display_result(
-            GraphOrRankingWidget(
+            self._create_report_widget(
                 self._result_frame,
                 graph_factory=lambda: make_pie(
                     title=self._language.get_composite_phrase(
@@ -625,7 +780,7 @@ class StatsView(ttk.Frame):
             data[language] = data.get(language, 0) + song.duration
 
         self.display_result(
-            GraphOrRankingWidget(
+            self._create_report_widget(
                 self._result_frame,
                 graph_factory=lambda: make_pie(
                     title=self._language.get_composite_phrase(
@@ -678,7 +833,7 @@ class StatsView(ttk.Frame):
             value_formatter = lambda value: str(int(value))
 
         self.display_result(
-            GraphOrRankingWidget(
+            self._create_report_widget(
                 self._result_frame,
                 graph_factory=lambda: make_pie(
                     title=self._language.get_composite_phrase(
@@ -727,9 +882,7 @@ class StatsView(ttk.Frame):
             case _:
                 return self._show_placeholder
 
-    def display_result(
-        self, result: GraphWidget | GraphOrRankingWidget | ttk.Label
-    ) -> None:
+    def display_result(self, result: tk.Widget) -> None:
         """Replace the output with a stats result widget."""
         if self._result is not None:
             self._result.pack_forget()
