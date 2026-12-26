@@ -1,7 +1,7 @@
 [project]
 name = "pldb"
 version = "1.0.0"
-description = "Add your description here"
+description = "bad Python Tkinter app I made for viewing stats about your music library"
 readme = "README.md"
 authors = [{ name = "Manuel Corsunsky Gayá", email = "manuelcorsunsky@gmail.com" }]
 requires-python = ">=3.15"

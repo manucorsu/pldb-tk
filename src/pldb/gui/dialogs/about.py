@@ -26,7 +26,7 @@ class AboutDialog(tk.Toplevel):
         ).pack(pady=(2, 4))
         ttk.Label(
             self,
-            text=language.get_phrase("by_author").format(author=APP_AUTHOR),
+            text=language.get_phrase("by_author").format(author=APP_AUTHOR["full"]),
         ).pack(pady=(0, 12))
         ttk.Label(self, text=language.get_phrase("licensed_under_mit")).pack(
             pady=(0, 8)

@@ -11,7 +11,7 @@ def get_database_path() -> Path:
     Returns the path to the database file.
     Creates the database file if it doesn't exist.
     """
-    data_dir = Path(user_data_dir(appname=APP_NAME, appauthor=APP_AUTHOR))
+    data_dir = Path(user_data_dir(appname=APP_NAME, appauthor=APP_AUTHOR["abbr"]))
     data_dir.mkdir(parents=True, exist_ok=True)
 
     return data_dir / "pl.db"
