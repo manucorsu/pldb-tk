@@ -7,22 +7,24 @@ lazy from typing import cast
 lazy from ...lang import Language
 
 
-class ThirdPartyLicensesDialog(tk.Toplevel):
-    def __init__(self, parent: tk.Tk, language: Language) -> None:
+class LicenseDialog(tk.Toplevel):
+    def __init__(
+        self,
+        parent: tk.Tk | tk.Toplevel,
+        language: Language,
+        license_path: Path,
+        title: str | None = None,
+    ) -> None:
         super().__init__(parent)
-        self.title(language.get_phrase("third_party_licenses"))
+        title = title or language.get_phrase("license")
+        self.title(title)
         self.geometry("900x650")
         self.minsize(480, 320)
 
-        license_path = Path(__file__).resolve().parents[4] / "THIRDPARTYLICENSES"
         try:
             contents = license_path.read_text(encoding="utf-8")
         except OSError as error:
-            messagebox.showerror(
-                language.get_phrase("third_party_licenses"),
-                f"{license_path}\n\n{error}",
-                parent=self,
-            )
+            messagebox.showerror(title, f"{license_path}\n\n{error}", parent=self)
             self.destroy()
             return
 
@@ -32,10 +34,7 @@ class ThirdPartyLicensesDialog(tk.Toplevel):
         content_frame.columnconfigure(0, weight=1)
 
         license_text = tk.Text(
-            content_frame,
-            wrap=tk.NONE,
-            font="TkFixedFont",
-            state=tk.DISABLED,
+            content_frame, wrap=tk.NONE, font="TkFixedFont", state=tk.DISABLED
         )
         vertical_scrollbar = ttk.Scrollbar(
             content_frame,
@@ -58,11 +57,8 @@ class ThirdPartyLicensesDialog(tk.Toplevel):
         license_text.insert("1.0", contents)
         license_text.configure(state=tk.DISABLED)
 
-        ttk.Button(
-            self,
-            text=language.get_phrase("menu_back"),
-            command=self.destroy,
-        ).pack(pady=(0, 10))
-
+        ttk.Button(self, text=language.get_phrase("close"), command=self.destroy).pack(
+            pady=(0, 10)
+        )
         self.transient(parent)
         self.grab_set()

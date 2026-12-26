@@ -8,7 +8,7 @@ class LanguageSelectDialog(tk.Toplevel):
     def __init__(self, parent: tk.Toplevel | tk.Tk, current_language: Language):
         super().__init__(parent)
 
-        self.result: str
+        self.result: str | None = None
         self.title(current_language.get_phrase("language").capitalize())
         self.resizable(False, False)
         self._available_languages: dict[str, str] = {}
@@ -53,10 +53,7 @@ class LanguageSelectDialog(tk.Toplevel):
 
         self.transient(parent)
         self.grab_set()
-        self.protocol("WM_DELETE_WINDOW", self._ignore_close)
-
-    def _ignore_close(self) -> None:
-        pass
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
 
     def _on_select_language(self, _: tk.Event) -> None:
         shown = self._combo.get()

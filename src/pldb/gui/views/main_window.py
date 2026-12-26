@@ -1,4 +1,5 @@
 lazy import tkinter as tk
+lazy from importlib.resources import files
 lazy from tkinter import ttk
 
 lazy from sqlalchemy.orm import Session
@@ -8,9 +9,9 @@ lazy from ...database.engine import engine
 lazy from ...database.repositories.config import get_config_or_create
 lazy from ...lang import Language
 lazy from ...utils.fonts import get_system_font
+lazy from ..dialogs.about import AboutDialog
 lazy from ..dialogs.language_select import LanguageSelectDialog
 lazy from ..dialogs.tags import TagsDialog
-lazy from ..dialogs.third_party_licenses import ThirdPartyLicensesDialog
 lazy from ..widgets.graph_files import initialize_graph_html_storage
 lazy from .albums import AlbumsView
 lazy from .artists import ArtistsView
@@ -21,9 +22,15 @@ lazy from .stats import StatsView
 class MainWindow(tk.Tk):
     _finished_init: bool
     _app_title: str  # app name + version
+    _app_logo: tk.PhotoImage
 
     def __init__(self) -> None:
         super().__init__()
+        self._app_icon: tk.PhotoImage = tk.PhotoImage(
+            file=str(files("pldb").joinpath("assets", "pldb-logo.png"))
+        )
+        self._app_logo = self._app_icon.subsample(16, 16)
+        self.iconphoto(True, self._app_icon)
         initialize_graph_html_storage()
         self._finished_init = False
 
@@ -35,7 +42,8 @@ class MainWindow(tk.Tk):
         if created_now:
             dialog = LanguageSelectDialog(self, current_language=self._language)
             self.wait_window(dialog)
-            self.set_language(dialog.result)
+            if dialog.result is not None:
+                self.set_language(dialog.result)
 
         self._setup()
 
@@ -55,6 +63,7 @@ class MainWindow(tk.Tk):
         )
         self.title(self._app_title)
 
+        ttk.Label(self, image=self._app_logo).pack(side=tk.TOP, pady=(16, 8))
         ttk.Label(
             self,
             text=self._app_title,
@@ -71,7 +80,7 @@ class MainWindow(tk.Tk):
             "menu_manage_playlists",
             "menu_manage_tags",
             "menu_stats_graphs",
-            "third_party_licenses",
+            "about",
             "menu_settings",
         )
         for row, option in enumerate(menu_options):
@@ -91,8 +100,8 @@ class MainWindow(tk.Tk):
                     if option == "menu_stats_graphs"
                     else self._open_chlang
                     if option == "menu_settings"
-                    else self._show_third_party_licenses
-                    if option == "third_party_licenses"
+                    else self._show_about
+                    if option == "about"
                     else lambda: None
                 ),
                 width=24,
@@ -140,8 +149,8 @@ class MainWindow(tk.Tk):
             expand=True,
         )
 
-    def _show_third_party_licenses(self) -> None:
-        ThirdPartyLicensesDialog(self, self._language)
+    def _show_about(self) -> None:
+        AboutDialog(self, self._language)
 
     @property
     def language(self) -> Language:
@@ -168,4 +177,5 @@ class MainWindow(tk.Tk):
     def _open_chlang(self) -> None:
         dialog = LanguageSelectDialog(self, current_language=self._language)
         self.wait_window(dialog)
-        self.set_language(dialog.result)
+        if dialog.result is not None:
+            self.set_language(dialog.result)
