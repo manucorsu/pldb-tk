@@ -37,7 +37,7 @@ ignore = ["alembic"]
 pythonVersion = "3.15"
 
 [tool.setuptools.package-data]
-pldb = ["assets/*.png", "assets/flags/*.png", "assets/licenses/*"]
+pldb = ["assets/*.png", "assets/*.ico", "assets/flags/*.png", "assets/licenses/*"]
 
 [tool.uv]
 managed = false
